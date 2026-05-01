@@ -1,0 +1,3512 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مرصتك - سوقك في لبنتك</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.development.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.development.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800;900&family=Cairo:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #f0f4f0; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+const { useState, useEffect, useRef, useCallback } = React;
+
+// ============================================================
+// GLOBAL STATE & STORAGE (in-memory, no localStorage)
+// ============================================================
+let GLOBAL_STATE = {
+  users: [
+    {
+      id: "admin",
+      email: "alqasmhapip468@gmail.com",
+      password: "salk admin ghasom61",
+      name: "الإدارة",
+      role: "admin",
+      plan: "premium",
+      verified: true,
+      phone: "",
+      city: "نواكشوط",
+      createdAt: new Date().toISOString(),
+      avatar: null,
+    },
+  ],
+  ads: [],
+  banners: [],
+  messages: [],
+  verificationRequests: [],
+  subscriptionRequests: [],
+  reports: [],
+  currentUser: null,
+  lastVisitedUser: null,
+};
+
+let stateListeners = [];
+function subscribeState(fn) {
+  stateListeners.push(fn);
+  return () => { stateListeners = stateListeners.filter(f => f !== fn); };
+}
+function updateState(patch) {
+  GLOBAL_STATE = { ...GLOBAL_STATE, ...patch };
+  stateListeners.forEach(fn => fn(GLOBAL_STATE));
+}
+function getState() { return GLOBAL_STATE; }
+
+// ============================================================
+// TRANSLATIONS
+// ============================================================
+const T = {
+  ar: {
+    siteName: "مرصتك",
+    slogan: "سوقك في لبنتك",
+    login: "تسجيل الدخول",
+    register: "إنشاء حساب",
+    addAd: "أضف إعلانك",
+    search: "ابحث عن أي شيء...",
+    searchBtn: "بحث",
+    categories: "التصنيفات",
+    featuredAds: "إعلانات مميزة",
+    latestAds: "أحدث الإعلانات",
+    cars: "سيارات",
+    realestate: "عقارات",
+    electronics: "إلكترونيات",
+    furniture: "أثاث",
+    jobs: "وظائف",
+    clothes: "ملابس",
+    services: "خدمات",
+    animals: "حيوانات",
+    other: "أخرى",
+    city: "المدينة",
+    price: "السعر",
+    condition: "الحالة",
+    new: "جديد",
+    used: "مستعمل",
+    newest: "الأحدث",
+    cheapest: "الأرخص",
+    premiumFirst: "المميز أولاً",
+    adTitle: "العنوان",
+    adDesc: "الوصف",
+    adPrice: "السعر (MRU)",
+    adCity: "المدينة",
+    adCategory: "الفئة",
+    adImages: "الصور",
+    publish: "نشر الإعلان",
+    adPublished: "تم نشر إعلانك بنجاح! 🎉",
+    whatsapp: "واتساب",
+    call: "اتصال",
+    message: "مراسلة",
+    report: "إبلاغ",
+    similarAds: "إعلانات مشابهة",
+    myAds: "إعلاناتي",
+    active: "نشطة",
+    expired: "منتهية",
+    edit: "تعديل",
+    delete: "حذف",
+    stats: "إحصائيات",
+    packages: "الباقات",
+    free: "مجاني",
+    trader: "تاجر",
+    premium: "بريميوم",
+    subscribe: "اشترك الآن",
+    contactAdmin: "تواصل مع الإدارة عبر واتساب لتفعيل الاشتراك",
+    verification: "التوثيق",
+    uploadID: "رفع بطاقة الهوية",
+    uploadBusiness: "سجل تجاري (اختياري)",
+    uploadShop: "صورة المحل",
+    submitVerification: "إرسال طلب التوثيق",
+    verificationSent: "تم إرسال طلب التوثيق، سيتم مراجعته قريباً",
+    adminPanel: "لوحة الأدمن",
+    manageAds: "إدارة الإعلانات",
+    manageUsers: "إدارة المستخدمين",
+    manageBanners: "إدارة البانرات",
+    approveVerif: "طلبات التوثيق",
+    approveSubs: "طلبات الاشتراك",
+    approve: "موافقة",
+    reject: "رفض",
+    back: "رجوع",
+    settings: "الإعدادات",
+    logout: "تسجيل خروج",
+    welcomeBack: "مرحباً بك مجدداً",
+    email: "البريد الإلكتروني",
+    password: "كلمة المرور",
+    confirmPassword: "تأكيد كلمة المرور",
+    fullName: "الاسم الكامل",
+    phone: "رقم الهاتف",
+    accountType: "نوع الحساب",
+    individual: "فرد",
+    business: "تاجر",
+    forgotPassword: "نسيت كلمة المرور؟",
+    resetPassword: "استرجاع كلمة المرور",
+    resetSent: "تم إرسال رابط الاسترجاع إلى بريدك الإلكتروني",
+    noAccount: "ليس لديك حساب؟",
+    hasAccount: "لديك حساب؟",
+    views: "مشاهدة",
+    MRU: "أوقية",
+    from: "من",
+    to: "إلى",
+    filterResults: "تصفية النتائج",
+    storeProfile: "صفحة المتجر",
+    ratings: "التقييمات",
+    shareStore: "مشاركة رابط المتجر",
+    addBanner: "إضافة بانر",
+    bannerTitle: "عنوان البانر",
+    bannerDesc: "وصف البانر",
+    bannerWhatsapp: "رقم واتساب البانر",
+    bannerImage: "صورة البانر",
+    saveBanner: "حفظ البانر",
+    premiumBadge: "⭐ مميز",
+    traderBadge: "✓ تاجر",
+    verified: "موثق",
+    noAdsYet: "لا توجد إعلانات بعد",
+    beFirst: "كن أول من ينشر!",
+    loginRequired: "يجب تسجيل الدخول لنشر إعلان",
+    allCities: "كل المدن",
+    sort: "ترتيب",
+    filter: "فلترة",
+    chatWith: "محادثة مع",
+    sendMessage: "إرسال",
+    typeMessage: "اكتب رسالتك...",
+    inbox: "صندوق الرسائل",
+    deleteAd: "هل تريد حذف هذا الإعلان؟",
+    yes: "نعم",
+    no: "لا",
+    reportSent: "تم إرسال البلاغ",
+    featuredFor24h: "إعلان مميز 24 ساعة - 100 MRU",
+    boostAd: "تمييز الإعلان",
+    year2026: "2026",
+    allRights: "جميع الحقوق محفوظة",
+    noMessages: "لا توجد رسائل",
+    startChat: "ابدأ محادثة",
+    cities: ["نواكشوط", "نواذيبو", "روصو", "كيفة", "عيون العتروس", "تجكجة", "أطار", "زويرات", "ألاك", "سيلبابي"],
+    planFeatures: {
+      free: ["5 إعلانات يومياً", "ظهور عادي"],
+      trader: ["إعلانات غير محدودة", "3 إعلانات مميزة شهرياً", "صفحة متجر", "توثيق ✓", "إحصائيات"],
+      premium: ["كل شيء غير محدود", "ظهور في الصفحة الرئيسية", "تصميم ذهبي فاخر", "أولوية في البحث", "دعم أسرع"],
+    },
+    planPrices: { free: "مجاني", trader: "500 MRU/شهر", premium: "1500 MRU/شهر" },
+  },
+  fr: {
+    siteName: "Marsatk",
+    slogan: "Votre marché local",
+    login: "Connexion",
+    register: "Créer un compte",
+    addAd: "Publier une annonce",
+    search: "Recherchez n'importe quoi...",
+    searchBtn: "Chercher",
+    categories: "Catégories",
+    featuredAds: "Annonces en vedette",
+    latestAds: "Dernières annonces",
+    cars: "Voitures",
+    realestate: "Immobilier",
+    electronics: "Électronique",
+    furniture: "Meubles",
+    jobs: "Emplois",
+    clothes: "Vêtements",
+    services: "Services",
+    animals: "Animaux",
+    other: "Autre",
+    city: "Ville",
+    price: "Prix",
+    condition: "État",
+    new: "Neuf",
+    used: "Occasion",
+    newest: "Plus récent",
+    cheapest: "Moins cher",
+    premiumFirst: "Premium d'abord",
+    adTitle: "Titre",
+    adDesc: "Description",
+    adPrice: "Prix (MRU)",
+    adCity: "Ville",
+    adCategory: "Catégorie",
+    adImages: "Photos",
+    publish: "Publier",
+    adPublished: "Annonce publiée avec succès! 🎉",
+    whatsapp: "WhatsApp",
+    call: "Appeler",
+    message: "Message",
+    report: "Signaler",
+    similarAds: "Annonces similaires",
+    myAds: "Mes annonces",
+    active: "Actives",
+    expired: "Expirées",
+    edit: "Modifier",
+    delete: "Supprimer",
+    stats: "Statistiques",
+    packages: "Abonnements",
+    free: "Gratuit",
+    trader: "Commerçant",
+    premium: "Premium",
+    subscribe: "S'abonner",
+    contactAdmin: "Contactez l'administration via WhatsApp pour activer l'abonnement",
+    verification: "Vérification",
+    uploadID: "Carte d'identité",
+    uploadBusiness: "Registre de commerce (optionnel)",
+    uploadShop: "Photo du magasin",
+    submitVerification: "Envoyer la demande",
+    verificationSent: "Demande envoyée, elle sera examinée prochainement",
+    adminPanel: "Panneau Admin",
+    manageAds: "Gérer les annonces",
+    manageUsers: "Gérer les utilisateurs",
+    manageBanners: "Gérer les bannières",
+    approveVerif: "Demandes de vérification",
+    approveSubs: "Demandes d'abonnement",
+    approve: "Approuver",
+    reject: "Rejeter",
+    back: "Retour",
+    settings: "Paramètres",
+    logout: "Déconnexion",
+    welcomeBack: "Bon retour parmi nous",
+    email: "E-mail",
+    password: "Mot de passe",
+    confirmPassword: "Confirmer le mot de passe",
+    fullName: "Nom complet",
+    phone: "Téléphone",
+    accountType: "Type de compte",
+    individual: "Particulier",
+    business: "Commerçant",
+    forgotPassword: "Mot de passe oublié?",
+    resetPassword: "Réinitialiser",
+    resetSent: "Lien envoyé à votre e-mail",
+    noAccount: "Pas de compte?",
+    hasAccount: "Déjà un compte?",
+    views: "vues",
+    MRU: "MRU",
+    from: "De",
+    to: "À",
+    filterResults: "Filtrer",
+    storeProfile: "Page boutique",
+    ratings: "Avis",
+    shareStore: "Partager le lien",
+    addBanner: "Ajouter bannière",
+    bannerTitle: "Titre de la bannière",
+    bannerDesc: "Description",
+    bannerWhatsapp: "WhatsApp",
+    bannerImage: "Image",
+    saveBanner: "Enregistrer",
+    premiumBadge: "⭐ Premium",
+    traderBadge: "✓ Commerçant",
+    verified: "Vérifié",
+    noAdsYet: "Aucune annonce pour l'instant",
+    beFirst: "Soyez le premier!",
+    loginRequired: "Connexion requise pour publier",
+    allCities: "Toutes les villes",
+    sort: "Trier",
+    filter: "Filtrer",
+    chatWith: "Chat avec",
+    sendMessage: "Envoyer",
+    typeMessage: "Tapez votre message...",
+    inbox: "Messages",
+    deleteAd: "Supprimer cette annonce?",
+    yes: "Oui",
+    no: "Non",
+    reportSent: "Signalement envoyé",
+    featuredFor24h: "Annonce en vedette 24h - 100 MRU",
+    boostAd: "Mettre en avant",
+    year2026: "2026",
+    allRights: "Tous droits réservés",
+    noMessages: "Aucun message",
+    startChat: "Démarrer une conversation",
+    cities: ["Nouakchott", "Nouadhibou", "Rosso", "Kiffa", "Aïoun", "Tidjikdja", "Atar", "Zouerate", "Aleg", "Sélibaby"],
+    planFeatures: {
+      free: ["5 annonces/jour", "Visibilité normale"],
+      trader: ["Annonces illimitées", "3 annonces en vedette/mois", "Page boutique", "Vérification ✓", "Statistiques"],
+      premium: ["Tout illimité", "Affiché en page d'accueil", "Design doré", "Priorité recherche", "Support rapide"],
+    },
+    planPrices: { free: "Gratuit", trader: "500 MRU/mois", premium: "1500 MRU/mois" },
+  },
+};
+
+const CATEGORY_ICONS = {
+  cars: "🚗", realestate: "🏠", electronics: "📱", furniture: "🛋️",
+  jobs: "💼", clothes: "👔", services: "🔧", animals: "🐾", other: "📦",
+};
+
+const CATEGORY_COLORS = {
+  cars: "#1a6b3c", realestate: "#0f4c75", electronics: "#6c3483",
+  furniture: "#935116", jobs: "#1a5276", clothes: "#7b241c",
+  services: "#0e6655", animals: "#1d8348", other: "#515a5a",
+};
+
+// ============================================================
+// MAIN APP COMPONENT
+// ============================================================
+function MarsatkApp() {
+  const [state, setState] = useState(getState());
+  const [lang, setLang] = useState("ar");
+  const [page, setPage] = useState("home");
+  const [pageParams, setPageParams] = useState({});
+  const [toast, setToast] = useState(null);
+  const [showWelcomeBack, setShowWelcomeBack] = useState(false);
+  const [confirmDialog, setConfirmDialog] = useState(null);
+  const [pageHistory, setPageHistory] = useState([]);
+
+  useEffect(() => {
+    return subscribeState(setState);
+  }, []);
+
+  const t = T[lang];
+  const isRTL = lang === "ar";
+
+  const navigate = useCallback((newPage, params = {}) => {
+    setPageHistory(h => [...h, { page, params: pageParams }]);
+    setPage(newPage);
+    setPageParams(params);
+    window.scrollTo(0, 0);
+  }, [page, pageParams]);
+
+  const goBack = useCallback(() => {
+    if (pageHistory.length > 0) {
+      const prev = pageHistory[pageHistory.length - 1];
+      setPageHistory(h => h.slice(0, -1));
+      setPage(prev.page);
+      setPageParams(prev.params);
+    } else {
+      setPage("home");
+      setPageParams({});
+    }
+  }, [pageHistory]);
+
+  const showToast = useCallback((msg, type = "success") => {
+    setToast({ msg, type });
+    setTimeout(() => setToast(null), 3500);
+  }, []);
+
+  const handleLogin = useCallback((email, password) => {
+    const user = getState().users.find(u => u.email === email && u.password === password);
+    if (user) {
+      const wasLoggedBefore = getState().lastVisitedUser === user.id;
+      updateState({ currentUser: user, lastVisitedUser: user.id });
+      if (wasLoggedBefore) setShowWelcomeBack(true);
+      setTimeout(() => setShowWelcomeBack(false), 3000);
+      if (user.role === "admin") { navigate("admin"); }
+      else { navigate("home"); }
+      return true;
+    }
+    return false;
+  }, [navigate]);
+
+  const handleLogout = useCallback(() => {
+    updateState({ currentUser: null });
+    navigate("home");
+  }, [navigate]);
+
+  const handleRegister = useCallback((data) => {
+    const exists = getState().users.find(u => u.email === data.email);
+    if (exists) return false;
+    const newUser = {
+      id: "u_" + Date.now(),
+      ...data,
+      role: "user",
+      plan: "free",
+      verified: false,
+      createdAt: new Date().toISOString(),
+      avatar: null,
+    };
+    updateState({ users: [...getState().users, newUser], currentUser: newUser });
+    navigate("home");
+    return true;
+  }, [navigate]);
+
+  const publishAd = useCallback((adData) => {
+    const { currentUser } = getState();
+    if (!currentUser) { navigate("login"); return; }
+    const newAd = {
+      id: "ad_" + Date.now(),
+      ...adData,
+      userId: currentUser.id,
+      userName: currentUser.name,
+      userPhone: currentUser.phone,
+      userPlan: currentUser.plan,
+      userVerified: currentUser.verified,
+      createdAt: new Date().toISOString(),
+      views: 0,
+      featured: false,
+    };
+    updateState({ ads: [newAd, ...getState().ads] });
+    showToast(t.adPublished);
+    navigate("home");
+  }, [navigate, showToast, t]);
+
+  const deleteAd = useCallback((adId) => {
+    setConfirmDialog({
+      message: t.deleteAd,
+      onConfirm: () => {
+        updateState({ ads: getState().ads.filter(a => a.id !== adId) });
+        setConfirmDialog(null);
+        showToast("تم حذف الإعلان");
+      },
+      onCancel: () => setConfirmDialog(null),
+    });
+  }, [t, showToast]);
+
+  const sendMessage = useCallback((toUserId, adId, text) => {
+    const { currentUser } = getState();
+    if (!currentUser) return;
+    const msg = {
+      id: "msg_" + Date.now(),
+      fromId: currentUser.id,
+      fromName: currentUser.name,
+      toId: toUserId,
+      adId,
+      text,
+      createdAt: new Date().toISOString(),
+      read: false,
+    };
+    updateState({ messages: [...getState().messages, msg] });
+  }, []);
+
+  const addBanner = useCallback((banner) => {
+    updateState({ banners: [...getState().banners, { id: "b_" + Date.now(), ...banner }] });
+    showToast("تم إضافة البانر");
+  }, [showToast]);
+
+  const deleteBanner = useCallback((id) => {
+    updateState({ banners: getState().banners.filter(b => b.id !== id) });
+  }, []);
+
+  const approveVerification = useCallback((userId) => {
+    updateState({
+      users: getState().users.map(u => u.id === userId ? { ...u, verified: true } : u),
+      verificationRequests: getState().verificationRequests.filter(r => r.userId !== userId),
+    });
+    showToast("تم قبول التوثيق");
+  }, [showToast]);
+
+  const approveSubscription = useCallback((reqId, userId, plan) => {
+    updateState({
+      users: getState().users.map(u => u.id === userId ? { ...u, plan } : u),
+      subscriptionRequests: getState().subscriptionRequests.filter(r => r.id !== reqId),
+    });
+    showToast("تم تفعيل الاشتراك");
+  }, [showToast]);
+
+  const requestSubscription = useCallback((plan) => {
+    const { currentUser } = getState();
+    if (!currentUser) return;
+    const req = {
+      id: "sr_" + Date.now(),
+      userId: currentUser.id,
+      userName: currentUser.name,
+      plan,
+      createdAt: new Date().toISOString(),
+    };
+    updateState({ subscriptionRequests: [...getState().subscriptionRequests, req] });
+    showToast(t.contactAdmin);
+  }, [showToast, t]);
+
+  const submitVerification = useCallback((docs) => {
+    const { currentUser } = getState();
+    if (!currentUser) return;
+    const req = {
+      id: "vr_" + Date.now(),
+      userId: currentUser.id,
+      userName: currentUser.name,
+      ...docs,
+      createdAt: new Date().toISOString(),
+    };
+    updateState({ verificationRequests: [...getState().verificationRequests, req] });
+    showToast(t.verificationSent);
+  }, [showToast, t]);
+
+  const incrementViews = useCallback((adId) => {
+    updateState({
+      ads: getState().ads.map(a => a.id === adId ? { ...a, views: (a.views || 0) + 1 } : a),
+    });
+  }, []);
+
+  const rateUser = useCallback((userId, rating) => {
+    updateState({
+      users: getState().users.map(u => {
+        if (u.id !== userId) return u;
+        const ratings = [...(u.ratings || []), rating];
+        return { ...u, ratings };
+      }),
+    });
+  }, []);
+
+  const featureAd = useCallback((adId) => {
+    // Mark ad as featured in state (admin action), user is redirected to whatsapp
+    updateState({
+      ads: getState().ads.map(a => a.id === adId ? { ...a, featured: true } : a),
+    });
+    showToast("تم تمييز الإعلان ⭐");
+  }, [showToast]);
+
+  const sendReport = useCallback((adId, adTitle) => {
+    const { currentUser } = getState();
+    const report = {
+      id: "rep_" + Date.now(),
+      adId,
+      adTitle,
+      reporterName: currentUser ? currentUser.name : "زائر",
+      reporterId: currentUser ? currentUser.id : null,
+      createdAt: new Date().toISOString(),
+      status: "pending",
+    };
+    updateState({ reports: [...getState().reports, report] });
+    showToast("تم إرسال البلاغ للإدارة 🚨");
+  }, [showToast]);
+
+  const props = {
+    t, lang, setLang, isRTL, state, navigate, goBack, pageHistory,
+    handleLogin, handleLogout, handleRegister, publishAd, deleteAd, featureAd, sendReport,
+    sendMessage, addBanner, deleteBanner, approveVerification, approveSubscription,
+    requestSubscription, submitVerification, incrementViews, rateUser, showToast,
+  };
+
+  const renderPage = () => {
+    switch (page) {
+      case "home": return <HomePage {...props} />;
+      case "login": return <LoginPage {...props} />;
+      case "register": return <RegisterPage {...props} />;
+      case "post-ad": return <PostAdPage {...props} />;
+      case "ad-detail": return <AdDetailPage {...props} adId={pageParams.adId} />;
+      case "search": return <SearchPage {...props} query={pageParams.query} category={pageParams.category} />;
+      case "dashboard": return <DashboardPage {...props} />;
+      case "admin": return <AdminPage {...props} />;
+      case "packages": return <PackagesPage {...props} />;
+      case "store": return <StorePage {...props} userId={pageParams.userId} />;
+      case "chat": return <ChatPage {...props} withUserId={pageParams.withUserId} adId={pageParams.adId} />;
+      case "inbox": return <InboxPage {...props} />;
+      case "settings": return <SettingsPage {...props} />;
+      case "verification": return <VerificationPage {...props} />;
+      default: return <HomePage {...props} />;
+    }
+  };
+
+  return (
+    <div dir={isRTL ? "rtl" : "ltr"} style={{
+      minHeight: "100vh",
+      background: "#f0f4f0",
+      fontFamily: isRTL ? "'Tajawal', 'Cairo', sans-serif" : "'Nunito', sans-serif",
+      color: "#1a2e1a",
+    }}>
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800;900&family=Cairo:wght@300;400;600;700;800&display=swap');
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #f0f4f0; }
+        ::-webkit-scrollbar-thumb { background: #1a6b3c; border-radius: 3px; }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+        @keyframes shimmer { 0% { background-position: -200% center; } 100% { background-position: 200% center; } }
+        @keyframes goldShimmer {
+          0% { background-position: 0% 50%; }
+          50% { background-position: 100% 50%; }
+          100% { background-position: 0% 50%; }
+        }
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        @keyframes bounceIn {
+          0% { transform: scale(0.3); opacity: 0; }
+          50% { transform: scale(1.05); }
+          70% { transform: scale(0.9); }
+          100% { transform: scale(1); opacity: 1; }
+        }
+        .fade-in-up { animation: fadeInUp 0.5s ease forwards; }
+        .btn-primary {
+          background: linear-gradient(135deg, #1a6b3c, #0f4d2b);
+          color: white; border: none; padding: 12px 24px;
+          border-radius: 12px; cursor: pointer; font-size: 15px;
+          font-family: inherit; font-weight: 700; transition: all 0.2s;
+          box-shadow: 0 4px 15px rgba(26,107,60,0.3);
+        }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(26,107,60,0.4); }
+        .btn-primary:active { transform: translateY(0); }
+        .btn-gold {
+          background: linear-gradient(135deg, #d4af37, #f0d060, #d4af37);
+          background-size: 200% 200%;
+          animation: goldShimmer 3s ease infinite;
+          color: #1a2e1a; border: none; padding: 12px 24px;
+          border-radius: 12px; cursor: pointer; font-size: 15px;
+          font-family: inherit; font-weight: 800;
+          box-shadow: 0 4px 20px rgba(212,175,55,0.4);
+          transition: all 0.2s;
+        }
+        .btn-gold:hover { transform: translateY(-2px); box-shadow: 0 6px 25px rgba(212,175,55,0.5); }
+        .btn-outline {
+          background: transparent; color: #1a6b3c;
+          border: 2px solid #1a6b3c; padding: 10px 22px;
+          border-radius: 12px; cursor: pointer; font-size: 15px;
+          font-family: inherit; font-weight: 700; transition: all 0.2s;
+        }
+        .btn-outline:hover { background: #1a6b3c; color: white; }
+        .input-field {
+          width: 100%; padding: 12px 16px; border: 2px solid #e0eae0;
+          border-radius: 12px; font-size: 15px; font-family: inherit;
+          background: white; color: #1a2e1a; transition: border-color 0.2s;
+          outline: none;
+        }
+        .input-field:focus { border-color: #1a6b3c; }
+        .card {
+          background: white; border-radius: 16px;
+          box-shadow: 0 2px 20px rgba(0,0,0,0.08);
+          overflow: hidden; transition: all 0.3s;
+        }
+        .card:hover { transform: translateY(-4px); box-shadow: 0 8px 30px rgba(0,0,0,0.12); }
+        .card-premium {
+          background: white; border-radius: 16px;
+          border: 2px solid #d4af37;
+          box-shadow: 0 4px 25px rgba(212,175,55,0.2);
+          overflow: hidden; transition: all 0.3s;
+        }
+        .card-premium:hover { transform: translateY(-4px); box-shadow: 0 8px 35px rgba(212,175,55,0.3); }
+        .tag-premium {
+          background: linear-gradient(135deg, #d4af37, #f0d060);
+          color: #1a2e1a; padding: 3px 10px; border-radius: 20px;
+          font-size: 11px; font-weight: 800; display: inline-block;
+        }
+        .tag-trader {
+          background: linear-gradient(135deg, #1a6b3c, #0f4d2b);
+          color: white; padding: 3px 10px; border-radius: 20px;
+          font-size: 11px; font-weight: 800; display: inline-block;
+        }
+        .nav-link { cursor: pointer; transition: color 0.2s; }
+        .nav-link:hover { color: #d4af37; }
+        select.input-field { cursor: pointer; }
+        textarea.input-field { resize: vertical; min-height: 100px; }
+        .modal-overlay {
+          position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+          z-index: 1000; display: flex; align-items: center; justify-content: center;
+          animation: fadeIn 0.2s ease;
+          padding: 16px;
+        }
+        .modal-content {
+          background: white; border-radius: 20px; padding: 32px;
+          max-width: 480px; width: 100%;
+          animation: bounceIn 0.3s ease;
+          max-height: 90vh; overflow-y: auto;
+        }
+        .section-title {
+          font-size: 22px; font-weight: 800; color: #1a2e1a;
+          margin-bottom: 20px; position: relative; display: inline-block;
+        }
+        .section-title::after {
+          content: ''; position: absolute; bottom: -6px;
+          right: 0; left: 0; height: 3px;
+          background: linear-gradient(90deg, #1a6b3c, #d4af37);
+          border-radius: 2px;
+        }
+        .verified-badge {
+          display: inline-flex; align-items: center; gap: 3px;
+          background: #e8f5e9; color: #1a6b3c; padding: 2px 8px;
+          border-radius: 20px; font-size: 11px; font-weight: 700;
+        }
+        @media (max-width: 640px) {
+          .section-title { font-size: 18px; }
+          .btn-primary, .btn-gold, .btn-outline { padding: 10px 18px; font-size: 14px; }
+        }
+      `}</style>
+
+      <Navbar {...props} page={page} />
+
+      <div style={{ paddingTop: "70px", minHeight: "calc(100vh - 70px)" }}>
+        {renderPage()}
+      </div>
+
+      <Footer t={t} isRTL={isRTL} />
+
+      {/* Toast */}
+      {toast && (
+        <div style={{
+          position: "fixed", bottom: "20px",
+          left: isRTL ? "auto" : "50%",
+          right: isRTL ? "50%" : "auto",
+          transform: "translateX(50%)",
+          background: toast.type === "error" ? "#c0392b" : "#1a6b3c",
+          color: "white", padding: "14px 24px", borderRadius: "12px",
+          boxShadow: "0 4px 20px rgba(0,0,0,0.2)",
+          zIndex: 9999, animation: "slideDown 0.3s ease",
+          fontWeight: 700, fontSize: "14px", maxWidth: "90vw",
+          textAlign: "center",
+        }}>
+          {toast.msg}
+        </div>
+      )}
+
+      {/* Welcome Back */}
+      {showWelcomeBack && (
+        <div style={{
+          position: "fixed", top: "80px", left: "50%",
+          transform: "translateX(-50%)",
+          background: "linear-gradient(135deg, #d4af37, #f0d060)",
+          color: "#1a2e1a", padding: "16px 32px", borderRadius: "16px",
+          boxShadow: "0 4px 25px rgba(212,175,55,0.4)",
+          zIndex: 9999, animation: "bounceIn 0.3s ease",
+          fontWeight: 800, fontSize: "16px",
+          textAlign: "center",
+        }}>
+          👋 {t.welcomeBack}، {state.currentUser?.name}!
+        </div>
+      )}
+
+      {/* Confirm Dialog */}
+      {confirmDialog && (
+        <div className="modal-overlay">
+          <div className="modal-content" style={{ textAlign: "center", maxWidth: "340px" }}>
+            <div style={{ fontSize: "48px", marginBottom: "16px" }}>⚠️</div>
+            <p style={{ fontSize: "17px", fontWeight: 700, marginBottom: "24px", color: "#1a2e1a" }}>
+              {confirmDialog.message}
+            </p>
+            <div style={{ display: "flex", gap: "12px", justifyContent: "center" }}>
+              <button className="btn-primary" onClick={confirmDialog.onConfirm}>{t.yes}</button>
+              <button className="btn-outline" onClick={confirmDialog.onCancel}>{t.no}</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ============================================================
+// NAVBAR
+// ============================================================
+function Navbar({ t, isRTL, state, navigate, handleLogout, lang, setLang, page }) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const { currentUser } = state;
+  const unreadCount = state.messages.filter(m =>
+    m.toId === currentUser?.id && !m.read
+  ).length;
+
+  return (
+    <nav style={{
+      position: "fixed", top: 0, left: 0, right: 0, zIndex: 999,
+      background: "linear-gradient(135deg, #0f3d22, #1a6b3c)",
+      boxShadow: "0 2px 20px rgba(0,0,0,0.2)",
+      height: "70px", display: "flex", alignItems: "center",
+    }}>
+      <div style={{
+        maxWidth: "1200px", margin: "0 auto", padding: "0 16px",
+        width: "100%", display: "flex", alignItems: "center",
+        justifyContent: "space-between",
+      }}>
+        {/* Logo */}
+        <div
+          onClick={() => navigate("home")}
+          style={{ cursor: "pointer", display: "flex", flexDirection: "column", lineHeight: 1 }}
+        >
+          <span style={{
+            fontSize: "22px", fontWeight: 900, color: "white",
+            letterSpacing: isRTL ? "0" : "-0.5px",
+          }}>{t.siteName}</span>
+          <span style={{
+            fontSize: "10px", color: "#d4af37", fontWeight: 600,
+            letterSpacing: isRTL ? "0" : "0.5px",
+          }}>{t.slogan}</span>
+        </div>
+
+        {/* Desktop Nav */}
+        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+          {/* Lang Toggle */}
+          <button
+            onClick={() => setLang(l => l === "ar" ? "fr" : "ar")}
+            style={{
+              background: "rgba(255,255,255,0.15)", color: "white",
+              border: "1px solid rgba(255,255,255,0.3)", padding: "6px 14px",
+              borderRadius: "20px", cursor: "pointer", fontFamily: "inherit",
+              fontSize: "13px", fontWeight: 700, transition: "all 0.2s",
+            }}
+          >
+            {lang === "ar" ? "FR" : "عر"}
+          </button>
+
+          {currentUser ? (
+            <>
+              {/* Inbox */}
+              <button
+                onClick={() => navigate("inbox")}
+                style={{
+                  background: "rgba(255,255,255,0.1)", color: "white",
+                  border: "none", width: "40px", height: "40px",
+                  borderRadius: "50%", cursor: "pointer", fontSize: "18px",
+                  position: "relative", display: "flex", alignItems: "center",
+                  justifyContent: "center", transition: "all 0.2s",
+                }}
+              >
+                💬
+                {unreadCount > 0 && (
+                  <span style={{
+                    position: "absolute", top: "-2px", right: "-2px",
+                    background: "#d4af37", color: "#1a2e1a",
+                    width: "18px", height: "18px", borderRadius: "50%",
+                    fontSize: "10px", fontWeight: 800,
+                    display: "flex", alignItems: "center", justifyContent: "center",
+                  }}>{unreadCount}</span>
+                )}
+              </button>
+
+              {/* User menu */}
+              <div style={{ position: "relative" }}>
+                <button
+                  onClick={() => setMenuOpen(o => !o)}
+                  style={{
+                    background: currentUser.plan === "premium"
+                      ? "linear-gradient(135deg, #d4af37, #f0d060)"
+                      : "rgba(255,255,255,0.15)",
+                    color: currentUser.plan === "premium" ? "#1a2e1a" : "white",
+                    border: "none", padding: "8px 16px",
+                    borderRadius: "20px", cursor: "pointer",
+                    fontFamily: "inherit", fontSize: "13px", fontWeight: 700,
+                    display: "flex", alignItems: "center", gap: "6px",
+                    transition: "all 0.2s",
+                  }}
+                >
+                  {currentUser.plan === "premium" && "⭐ "}
+                  {currentUser.name.split(" ")[0]}
+                  <span style={{ fontSize: "10px" }}>▼</span>
+                </button>
+                {menuOpen && (
+                  <div style={{
+                    position: "absolute", top: "calc(100% + 8px)",
+                    right: isRTL ? "auto" : "0",
+                    left: isRTL ? "0" : "auto",
+                    background: "white", borderRadius: "16px",
+                    boxShadow: "0 8px 30px rgba(0,0,0,0.15)",
+                    minWidth: "180px", padding: "8px", zIndex: 100,
+                    animation: "slideDown 0.2s ease",
+                  }}>
+                    {[
+                      { label: t.myAds, icon: "📋", action: () => navigate("dashboard") },
+                      { label: t.packages, icon: "💎", action: () => navigate("packages") },
+                      { label: t.verification, icon: "✅", action: () => navigate("verification") },
+                      ...(currentUser.role === "admin" ? [{ label: t.adminPanel, icon: "👑", action: () => navigate("admin") }] : []),
+                      { label: t.settings, icon: "⚙️", action: () => navigate("settings") },
+                      { label: t.logout, icon: "🚪", action: handleLogout },
+                    ].map((item, i) => (
+                      <button
+                        key={i}
+                        onClick={() => { item.action(); setMenuOpen(false); }}
+                        style={{
+                          width: "100%", padding: "10px 16px", background: "none",
+                          border: "none", cursor: "pointer", fontFamily: "inherit",
+                          fontSize: "14px", fontWeight: 600, color: "#1a2e1a",
+                          borderRadius: "10px", display: "flex", alignItems: "center",
+                          gap: "10px", transition: "background 0.2s",
+                          textAlign: isRTL ? "right" : "left",
+                        }}
+                        onMouseEnter={e => e.target.style.background = "#f0f4f0"}
+                        onMouseLeave={e => e.target.style.background = "none"}
+                      >
+                        {item.icon} {item.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Add Ad Button */}
+              <button
+                className="btn-gold"
+                onClick={() => navigate("post-ad")}
+                style={{ padding: "8px 18px", fontSize: "13px" }}
+              >
+                + {t.addAd}
+              </button>
+            </>
+          ) : (
+            <>
+              <button className="btn-outline"
+                onClick={() => navigate("login")}
+                style={{ color: "white", borderColor: "rgba(255,255,255,0.5)", padding: "8px 16px", fontSize: "13px" }}
+              >
+                {t.login}
+              </button>
+              <button className="btn-primary"
+                onClick={() => navigate("register")}
+                style={{ background: "rgba(212,175,55,0.9)", color: "#1a2e1a", padding: "8px 16px", fontSize: "13px" }}
+              >
+                {t.register}
+              </button>
+              <button className="btn-gold"
+                onClick={() => navigate("post-ad")}
+                style={{ padding: "8px 16px", fontSize: "13px" }}
+              >
+                + {t.addAd}
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    </nav>
+  );
+}
+
+// ============================================================
+// HOME PAGE
+// ============================================================
+function HomePage({ t, isRTL, state, navigate, showToast }) {
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState(null);
+  const [categoryAnim, setCategoryAnim] = useState(null);
+
+  const categories = [
+    { key: "cars", label: t.cars }, { key: "realestate", label: t.realestate },
+    { key: "electronics", label: t.electronics }, { key: "furniture", label: t.furniture },
+    { key: "jobs", label: t.jobs }, { key: "clothes", label: t.clothes },
+    { key: "services", label: t.services }, { key: "animals", label: t.animals },
+    { key: "other", label: t.other },
+  ];
+
+  const handleCategoryClick = (catKey) => {
+    setCategoryAnim(catKey);
+    setTimeout(() => {
+      setCategoryAnim(null);
+      navigate("search", { category: catKey });
+    }, 400);
+  };
+
+  const sortedAds = [...state.ads].sort((a, b) => {
+    const order = { premium: 0, trader: 1, free: 2 };
+    const diff = (order[a.userPlan] || 2) - (order[b.userPlan] || 2);
+    if (diff !== 0) return diff;
+    return new Date(b.createdAt) - new Date(a.createdAt);
+  });
+
+  return (
+    <div>
+      {/* Hero Banner */}
+      <div style={{
+        background: "linear-gradient(135deg, #0f3d22 0%, #1a6b3c 50%, #0f4d2b 100%)",
+        padding: "40px 16px 50px",
+        position: "relative", overflow: "hidden",
+      }}>
+        <div style={{
+          position: "absolute", top: 0, left: 0, right: 0, bottom: 0,
+          backgroundImage: "radial-gradient(circle at 20% 50%, rgba(212,175,55,0.1) 0%, transparent 50%), radial-gradient(circle at 80% 20%, rgba(255,255,255,0.05) 0%, transparent 40%)",
+        }} />
+        <div style={{ maxWidth: "800px", margin: "0 auto", textAlign: "center", position: "relative" }}>
+          <h1 style={{
+            fontSize: "clamp(28px, 5vw, 48px)", fontWeight: 900,
+            color: "white", marginBottom: "8px",
+            textShadow: "0 2px 10px rgba(0,0,0,0.3)",
+          }}>
+            {t.siteName} <span style={{ color: "#d4af37" }}>✦</span>
+          </h1>
+          <p style={{ color: "rgba(255,255,255,0.8)", fontSize: "16px", marginBottom: "28px" }}>
+            {t.slogan}
+          </p>
+          {/* Search Bar */}
+          <div style={{
+            display: "flex", background: "white", borderRadius: "16px",
+            overflow: "hidden", boxShadow: "0 8px 30px rgba(0,0,0,0.2)",
+            maxWidth: "600px", margin: "0 auto",
+          }}>
+            <input
+              className="input-field"
+              value={searchQuery}
+              onChange={e => setSearchQuery(e.target.value)}
+              onKeyDown={e => e.key === "Enter" && navigate("search", { query: searchQuery })}
+              placeholder={t.search}
+              style={{ border: "none", borderRadius: "16px 0 0 16px", flex: 1, fontSize: "15px" }}
+            />
+            <button
+              className="btn-primary"
+              onClick={() => navigate("search", { query: searchQuery })}
+              style={{ borderRadius: "0 16px 16px 0", padding: "12px 24px", margin: "0" }}
+            >
+              🔍 {t.searchBtn}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div style={{ maxWidth: "1200px", margin: "0 auto", padding: "24px 16px" }}>
+        {/* Categories */}
+        <div style={{ marginBottom: "36px" }}>
+          <h2 className="section-title">{t.categories}</h2>
+          <div style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fill, minmax(90px, 1fr))",
+            gap: "12px", marginTop: "24px",
+          }}>
+            {categories.map(cat => (
+              <button
+                key={cat.key}
+                onClick={() => handleCategoryClick(cat.key)}
+                style={{
+                  background: "white",
+                  border: `2px solid ${categoryAnim === cat.key ? CATEGORY_COLORS[cat.key] : "#e0eae0"}`,
+                  borderRadius: "16px", padding: "16px 8px",
+                  cursor: "pointer", fontFamily: "inherit",
+                  display: "flex", flexDirection: "column",
+                  alignItems: "center", gap: "8px",
+                  transition: "all 0.3s",
+                  transform: categoryAnim === cat.key ? "scale(1.1)" : "scale(1)",
+                  boxShadow: categoryAnim === cat.key ? `0 4px 20px ${CATEGORY_COLORS[cat.key]}40` : "0 2px 8px rgba(0,0,0,0.06)",
+                }}
+              >
+                <span style={{ fontSize: "28px" }}>{CATEGORY_ICONS[cat.key]}</span>
+                <span style={{ fontSize: "12px", fontWeight: 700, color: "#1a2e1a" }}>{cat.label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Featured Banners */}
+        {state.banners.length > 0 && <BannerSlider banners={state.banners} t={t} isRTL={isRTL} />}
+
+        {/* Latest Ads */}
+        <div>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
+            <h2 className="section-title">{t.latestAds}</h2>
+            <button
+              onClick={() => navigate("search", {})}
+              style={{
+                background: "none", border: "none", cursor: "pointer",
+                color: "#1a6b3c", fontSize: "14px", fontWeight: 700,
+                fontFamily: "inherit",
+              }}
+            >
+              {isRTL ? "عرض الكل ←" : "→ Tout voir"}
+            </button>
+          </div>
+
+          {sortedAds.length === 0 ? (
+            <div style={{
+              textAlign: "center", padding: "60px 20px",
+              background: "white", borderRadius: "20px",
+            }}>
+              <div style={{ fontSize: "64px", marginBottom: "16px" }}>📭</div>
+              <p style={{ fontSize: "18px", fontWeight: 700, color: "#666" }}>{t.noAdsYet}</p>
+              <p style={{ color: "#999", marginTop: "8px" }}>{t.beFirst}</p>
+            </div>
+          ) : (
+            <div style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))",
+              gap: "16px",
+            }}>
+              {sortedAds.map((ad, i) => (
+                <AdCard key={ad.id} ad={ad} t={t} isRTL={isRTL} navigate={navigate}
+                  style={{ animationDelay: `${i * 0.05}s` }} />
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================
+// BANNER SLIDER
+// ============================================================
+function BannerSlider({ banners, t, isRTL }) {
+  const [current, setCurrent] = useState(0);
+  const timerRef = useRef(null);
+
+  useEffect(() => {
+    timerRef.current = setInterval(() => {
+      setCurrent(c => (c + 1) % banners.length);
+    }, 5000);
+    return () => clearInterval(timerRef.current);
+  }, [banners.length]);
+
+  const banner = banners[current];
+
+  return (
+    <div style={{ marginBottom: "36px" }}>
+      <h2 className="section-title" style={{ marginBottom: "20px" }}>
+        ⭐ {t.featuredAds}
+      </h2>
+      <div style={{
+        background: "linear-gradient(135deg, #1a2e1a, #0f3d22)",
+        borderRadius: "20px", overflow: "hidden",
+        border: "2px solid #d4af37",
+        boxShadow: "0 8px 30px rgba(212,175,55,0.2)",
+        position: "relative", minHeight: "200px",
+      }}>
+        <div style={{
+          display: "flex", flexDirection: isRTL ? "row-reverse" : "row",
+          flexWrap: "wrap",
+        }}>
+          {/* Image */}
+          {banner.image && (
+            <div style={{
+              flex: "0 0 auto", width: "clamp(200px, 40%, 320px)",
+              minHeight: "200px", overflow: "hidden",
+            }}>
+              <img
+                src={banner.image}
+                alt={banner.title}
+                style={{ width: "100%", height: "100%", objectFit: "cover" }}
+              />
+            </div>
+          )}
+          {/* Content */}
+          <div style={{
+            flex: 1, padding: "28px 24px",
+            display: "flex", flexDirection: "column", justifyContent: "center", gap: "12px",
+          }}>
+            <div className="tag-premium" style={{ width: "fit-content" }}>⭐ {t.premiumBadge}</div>
+            <h3 style={{
+              color: "#d4af37", fontSize: "22px", fontWeight: 800,
+              lineHeight: 1.3,
+            }}>{banner.title}</h3>
+            <p style={{ color: "rgba(255,255,255,0.8)", fontSize: "14px", lineHeight: 1.6 }}>
+              {banner.description}
+            </p>
+            {banner.info && (
+              <p style={{ color: "rgba(255,255,255,0.6)", fontSize: "12px" }}>{banner.info}</p>
+            )}
+            {banner.whatsapp && (
+              <a
+                href={`https://wa.me/${banner.whatsapp}`}
+                target="_blank"
+                rel="noreferrer"
+                style={{
+                  display: "inline-flex", alignItems: "center", gap: "8px",
+                  background: "#25D366", color: "white", padding: "10px 20px",
+                  borderRadius: "12px", textDecoration: "none",
+                  fontWeight: 700, fontSize: "14px", width: "fit-content",
+                  transition: "all 0.2s",
+                }}
+              >
+                📱 {t.whatsapp}
+              </a>
+            )}
+          </div>
+        </div>
+
+        {/* Dots */}
+        {banners.length > 1 && (
+          <div style={{
+            position: "absolute", bottom: "12px", left: "50%",
+            transform: "translateX(-50%)",
+            display: "flex", gap: "6px",
+          }}>
+            {banners.map((_, i) => (
+              <button
+                key={i}
+                onClick={() => setCurrent(i)}
+                style={{
+                  width: i === current ? "24px" : "8px",
+                  height: "8px", borderRadius: "4px",
+                  background: i === current ? "#d4af37" : "rgba(255,255,255,0.4)",
+                  border: "none", cursor: "pointer",
+                  transition: "all 0.3s",
+                }}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ============================================================
+// AD CARD
+// ============================================================
+function AdCard({ ad, t, isRTL, navigate, style }) {
+  const isPremium = ad.userPlan === "premium";
+  const isTrader = ad.userPlan === "trader";
+
+  return (
+    <div
+      className={isPremium ? "card-premium" : "card"}
+      onClick={() => navigate("ad-detail", { adId: ad.id })}
+      style={{
+        cursor: "pointer", animation: "fadeInUp 0.5s ease both", ...style,
+      }}
+    >
+      {/* Image */}
+      <div style={{
+        height: "180px", background: "#e8f5e9",
+        position: "relative", overflow: "hidden",
+      }}>
+        {ad.images && ad.images[0] ? (
+          <img src={ad.images[0]} alt={ad.title}
+            style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+        ) : (
+          <div style={{
+            width: "100%", height: "100%",
+            display: "flex", alignItems: "center", justifyContent: "center",
+            background: CATEGORY_COLORS[ad.category] + "20",
+            fontSize: "48px",
+          }}>
+            {CATEGORY_ICONS[ad.category] || "📦"}
+          </div>
+        )}
+        {isPremium && (
+          <div style={{
+            position: "absolute", top: "10px",
+            right: isRTL ? "auto" : "10px",
+            left: isRTL ? "10px" : "auto",
+          }}>
+            <span className="tag-premium">⭐ {t.premium}</span>
+          </div>
+        )}
+        {isTrader && !isPremium && (
+          <div style={{
+            position: "absolute", top: "10px",
+            right: isRTL ? "auto" : "10px",
+            left: isRTL ? "10px" : "auto",
+          }}>
+            <span className="tag-trader">✓ {t.trader}</span>
+          </div>
+        )}
+      </div>
+
+      {/* Content */}
+      <div style={{ padding: "14px" }}>
+        <h3 style={{
+          fontSize: "15px", fontWeight: 700, color: "#1a2e1a",
+          marginBottom: "6px", lineHeight: 1.3,
+          overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+        }}>{ad.title}</h3>
+        <div style={{
+          display: "flex", justifyContent: "space-between", alignItems: "center",
+        }}>
+          <span style={{
+            fontSize: "17px", fontWeight: 800,
+            color: isPremium ? "#d4af37" : "#1a6b3c",
+          }}>
+            {ad.price ? `${ad.price} ${t.MRU}` : "---"}
+          </span>
+          <span style={{ fontSize: "12px", color: "#888" }}>
+            {ad.city}
+          </span>
+        </div>
+        <div style={{
+          display: "flex", justifyContent: "space-between",
+          marginTop: "8px", color: "#aaa", fontSize: "11px",
+        }}>
+          <span>{ad.views || 0} {t.views}</span>
+          <span>{new Date(ad.createdAt).toLocaleDateString(isRTL ? "ar-MR" : "fr-FR")}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================
+// SEARCH PAGE
+// ============================================================
+function SearchPage({ t, isRTL, state, navigate, query: initQuery, category: initCat }) {
+  const [query, setQuery] = useState(initQuery || "");
+  const [category, setCategory] = useState(initCat || "");
+  const [city, setCity] = useState("");
+  const [minPrice, setMinPrice] = useState("");
+  const [maxPrice, setMaxPrice] = useState("");
+  const [condition, setCondition] = useState("");
+  const [sort, setSort] = useState("newest");
+  const [showFilters, setShowFilters] = useState(false);
+
+  const categories = [
+    { key: "", label: isRTL ? "كل الفئات" : "Toutes" },
+    { key: "cars", label: t.cars }, { key: "realestate", label: t.realestate },
+    { key: "electronics", label: t.electronics }, { key: "furniture", label: t.furniture },
+    { key: "jobs", label: t.jobs }, { key: "clothes", label: t.clothes },
+    { key: "services", label: t.services }, { key: "animals", label: t.animals },
+    { key: "other", label: t.other },
+  ];
+
+  let results = [...state.ads];
+  if (query) results = results.filter(a =>
+    a.title?.toLowerCase().includes(query.toLowerCase()) ||
+    a.description?.toLowerCase().includes(query.toLowerCase())
+  );
+  if (category) results = results.filter(a => a.category === category);
+  if (city) results = results.filter(a => a.city === city);
+  if (minPrice) results = results.filter(a => Number(a.price) >= Number(minPrice));
+  if (maxPrice) results = results.filter(a => Number(a.price) <= Number(maxPrice));
+  if (condition) results = results.filter(a => a.condition === condition);
+
+  if (sort === "newest") results.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  else if (sort === "cheapest") results.sort((a, b) => Number(a.price) - Number(b.price));
+  else if (sort === "premium") results.sort((a, b) => {
+    const order = { premium: 0, trader: 1, free: 2 };
+    return (order[a.userPlan] || 2) - (order[b.userPlan] || 2);
+  });
+
+  return (
+    <div style={{ maxWidth: "1200px", margin: "0 auto", padding: "24px 16px" }}>
+      {/* Search Header */}
+      <div style={{ display: "flex", gap: "10px", marginBottom: "16px" }}>
+        <div style={{ flex: 1, display: "flex", background: "white", borderRadius: "12px", overflow: "hidden", boxShadow: "0 2px 10px rgba(0,0,0,0.08)" }}>
+          <input className="input-field" value={query} onChange={e => setQuery(e.target.value)}
+            placeholder={t.search} style={{ border: "none", borderRadius: "12px 0 0 12px" }} />
+          <button className="btn-primary" style={{ borderRadius: "0 12px 12px 0", margin: 0, padding: "12px 20px" }}>
+            🔍
+          </button>
+        </div>
+        <button
+          onClick={() => setShowFilters(f => !f)}
+          style={{
+            background: showFilters ? "#1a6b3c" : "white",
+            color: showFilters ? "white" : "#1a6b3c",
+            border: "2px solid #1a6b3c", padding: "0 16px",
+            borderRadius: "12px", cursor: "pointer", fontFamily: "inherit",
+            fontWeight: 700, fontSize: "14px", transition: "all 0.2s",
+          }}
+        >
+          🎛 {t.filter}
+        </button>
+      </div>
+
+      {/* Category Pills */}
+      <div style={{ display: "flex", gap: "8px", overflowX: "auto", marginBottom: "16px", paddingBottom: "4px" }}>
+        {categories.map(cat => (
+          <button
+            key={cat.key}
+            onClick={() => setCategory(cat.key)}
+            style={{
+              flexShrink: 0, padding: "8px 16px",
+              background: category === cat.key ? "#1a6b3c" : "white",
+              color: category === cat.key ? "white" : "#1a2e1a",
+              border: "2px solid " + (category === cat.key ? "#1a6b3c" : "#e0eae0"),
+              borderRadius: "20px", cursor: "pointer", fontFamily: "inherit",
+              fontSize: "13px", fontWeight: 700, transition: "all 0.2s",
+              whiteSpace: "nowrap",
+            }}
+          >
+            {cat.key && CATEGORY_ICONS[cat.key]} {cat.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Filters Panel */}
+      {showFilters && (
+        <div style={{
+          background: "white", borderRadius: "16px", padding: "20px",
+          marginBottom: "20px", animation: "slideDown 0.2s ease",
+          boxShadow: "0 4px 20px rgba(0,0,0,0.08)",
+        }}>
+          <div style={{
+            display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))",
+            gap: "12px",
+          }}>
+            <div>
+              <label style={{ fontSize: "13px", fontWeight: 700, color: "#666", display: "block", marginBottom: "6px" }}>{t.city}</label>
+              <select className="input-field" value={city} onChange={e => setCity(e.target.value)}>
+                <option value="">{t.allCities}</option>
+                {t.cities.map(c => <option key={c} value={c}>{c}</option>)}
+              </select>
+            </div>
+            <div>
+              <label style={{ fontSize: "13px", fontWeight: 700, color: "#666", display: "block", marginBottom: "6px" }}>{t.from}</label>
+              <input className="input-field" type="number" value={minPrice}
+                onChange={e => setMinPrice(e.target.value)} placeholder="0" />
+            </div>
+            <div>
+              <label style={{ fontSize: "13px", fontWeight: 700, color: "#666", display: "block", marginBottom: "6px" }}>{t.to}</label>
+              <input className="input-field" type="number" value={maxPrice}
+                onChange={e => setMaxPrice(e.target.value)} placeholder="99999" />
+            </div>
+            <div>
+              <label style={{ fontSize: "13px", fontWeight: 700, color: "#666", display: "block", marginBottom: "6px" }}>{t.condition}</label>
+              <select className="input-field" value={condition} onChange={e => setCondition(e.target.value)}>
+                <option value="">الكل / Tout</option>
+                <option value="new">{t.new}</option>
+                <option value="used">{t.used}</option>
+              </select>
+            </div>
+            <div>
+              <label style={{ fontSize: "13px", fontWeight: 700, color: "#666", display: "block", marginBottom: "6px" }}>{t.sort}</label>
+              <select className="input-field" value={sort} onChange={e => setSort(e.target.value)}>
+                <option value="newest">{t.newest}</option>
+                <option value="cheapest">{t.cheapest}</option>
+                <option value="premium">{t.premiumFirst}</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Results Count */}
+      <p style={{ color: "#666", fontSize: "14px", marginBottom: "16px", fontWeight: 600 }}>
+        {results.length} {isRTL ? "نتيجة" : "résultat(s)"}
+      </p>
+
+      {/* Results Grid */}
+      {results.length === 0 ? (
+        <div style={{ textAlign: "center", padding: "60px 20px", background: "white", borderRadius: "20px" }}>
+          <div style={{ fontSize: "64px", marginBottom: "16px" }}>🔍</div>
+          <p style={{ fontSize: "18px", fontWeight: 700, color: "#666" }}>{t.noAdsYet}</p>
+        </div>
+      ) : (
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: "16px" }}>
+          {results.map((ad, i) => (
+            <AdCard key={ad.id} ad={ad} t={t} isRTL={isRTL} navigate={navigate}
+              style={{ animationDelay: `${i * 0.03}s` }} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ============================================================
+// AD DETAIL PAGE
+// ============================================================
+function AdDetailPage({ t, isRTL, state, navigate, adId, showToast, incrementViews, deleteAd, featureAd, sendReport }) {
+  const [imgIndex, setImgIndex] = useState(0);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [editForm, setEditForm] = useState(null);
+
+  const ad = state.ads.find(a => a.id === adId);
+  const { currentUser } = state;
+
+  useEffect(() => {
+    if (ad) incrementViews(adId);
+  }, [adId]);
+
+  if (!ad) return (
+    <div style={{ textAlign: "center", padding: "80px 20px" }}>
+      <p style={{ fontSize: "18px", color: "#666" }}>الإعلان غير موجود</p>
+      <button className="btn-primary" onClick={() => navigate("home")} style={{ marginTop: "20px" }}>
+        {t.back}
+      </button>
+    </div>
+  );
+
+  // تحديد دور المستخدم الحالي بالنسبة لهذا الإعلان
+  const isOwner = currentUser && currentUser.id === ad.userId;
+  const isAdmin = currentUser && currentUser.role === "admin";
+  const isVisitor = !isOwner && !isAdmin; // مشتري / زائر
+
+  const seller = state.users.find(u => u.id === ad.userId);
+  const similarAds = state.ads.filter(a => a.id !== adId && a.category === ad.category).slice(0, 4);
+  const isPremium = ad.userPlan === "premium" || ad.featured;
+
+  // فتح نموذج التعديل
+  const openEdit = () => {
+    setEditForm({
+      title: ad.title,
+      description: ad.description,
+      price: ad.price,
+      city: ad.city,
+      condition: ad.condition,
+    });
+    setShowEditModal(true);
+  };
+
+  // حفظ التعديل
+  const saveEdit = () => {
+    if (!editForm.title || !editForm.price || !editForm.city) {
+      showToast(isRTL ? "يرجى ملء الحقول المطلوبة" : "Remplissez les champs requis", "error");
+      return;
+    }
+    updateState({
+      ads: getState().ads.map(a => a.id === adId ? { ...a, ...editForm } : a),
+    });
+    setShowEditModal(false);
+    showToast(isRTL ? "تم تحديث الإعلان ✅" : "Annonce mise à jour ✅");
+  };
+
+  // تمييز الإعلان → يفتح واتساب الإدارة
+  const ADMIN_WHATSAPP = "22241468469";
+  const handleBoostOwner = () => {
+    const msg = encodeURIComponent(`مرحباً، أريد تمييز إعلاني:\n📢 ${ad.title}\n🆔 ${ad.id}`);
+    window.open(`https://wa.me/${ADMIN_WHATSAPP}?text=${msg}`, "_blank");
+  };
+
+  // تمييز مباشر من المشرف
+  const handleBoostAdmin = () => {
+    featureAd(adId);
+  };
+
+  return (
+    <div style={{ maxWidth: "900px", margin: "0 auto", padding: "24px 16px" }}>
+      {/* Back button */}
+      <button
+        onClick={() => navigate("home")}
+        style={{
+          background: "none", border: "none", cursor: "pointer",
+          color: "#1a6b3c", fontSize: "15px", fontWeight: 700,
+          fontFamily: "inherit", marginBottom: "20px",
+          display: "flex", alignItems: "center", gap: "6px",
+        }}
+      >
+        {isRTL ? "→" : "←"} {t.back}
+      </button>
+
+      {/* شريط دور المستخدم */}
+      {isOwner && (
+        <div style={{
+          background: "linear-gradient(135deg, #e8f5e9, #d4edda)",
+          border: "2px solid #1a6b3c", borderRadius: "14px",
+          padding: "12px 18px", marginBottom: "16px",
+          display: "flex", alignItems: "center", gap: "10px",
+          flexWrap: "wrap",
+        }}>
+          <span style={{ fontWeight: 800, color: "#1a6b3c", fontSize: "14px" }}>👤 هذا إعلانك</span>
+          <div style={{ display: "flex", gap: "8px", marginRight: "auto", flexWrap: "wrap" }}>
+            <button onClick={openEdit} style={{
+              background: "#1a6b3c", color: "white", border: "none",
+              padding: "7px 14px", borderRadius: "10px", cursor: "pointer",
+              fontFamily: "inherit", fontSize: "13px", fontWeight: 700,
+            }}>✏️ تعديل</button>
+            <button onClick={handleBoostOwner} style={{
+              background: "linear-gradient(135deg, #d4af37, #f0d060)", color: "#1a2e1a", border: "none",
+              padding: "7px 14px", borderRadius: "10px", cursor: "pointer",
+              fontFamily: "inherit", fontSize: "13px", fontWeight: 700,
+            }}>⭐ تمييز</button>
+            <button onClick={() => deleteAd(adId)} style={{
+              background: "#fde8e8", color: "#e74c3c", border: "none",
+              padding: "7px 14px", borderRadius: "10px", cursor: "pointer",
+              fontFamily: "inherit", fontSize: "13px", fontWeight: 700,
+            }}>🗑 حذف</button>
+          </div>
+        </div>
+      )}
+
+      {isAdmin && (
+        <div style={{
+          background: "linear-gradient(135deg, #fff3cd, #ffeaa7)",
+          border: "2px solid #d4af37", borderRadius: "14px",
+          padding: "12px 18px", marginBottom: "16px",
+          display: "flex", alignItems: "center", gap: "10px",
+          flexWrap: "wrap",
+        }}>
+          <span style={{ fontWeight: 800, color: "#856404", fontSize: "14px" }}>👑 صلاحيات المشرف</span>
+          <div style={{ display: "flex", gap: "8px", marginRight: "auto", flexWrap: "wrap" }}>
+            <button onClick={handleBoostAdmin} style={{
+              background: "linear-gradient(135deg, #d4af37, #f0d060)", color: "#1a2e1a", border: "none",
+              padding: "7px 14px", borderRadius: "10px", cursor: "pointer",
+              fontFamily: "inherit", fontSize: "13px", fontWeight: 700,
+            }}>{ad.featured ? "⭐ مميّز" : "⭐ تمييز"}</button>
+            <button onClick={() => deleteAd(adId)} style={{
+              background: "#e74c3c", color: "white", border: "none",
+              padding: "7px 14px", borderRadius: "10px", cursor: "pointer",
+              fontFamily: "inherit", fontSize: "13px", fontWeight: 700,
+            }}>🗑 حذف الإعلان</button>
+          </div>
+        </div>
+      )}
+
+      <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: "20px" }}>
+        {/* Images */}
+        <div className={isPremium ? "card-premium" : "card"}>
+          <div style={{ height: "300px", background: "#e8f5e9", position: "relative", overflow: "hidden" }}>
+            {ad.images && ad.images[0] ? (
+              <img src={ad.images[imgIndex] || ad.images[0]} alt={ad.title}
+                style={{ width: "100%", height: "100%", objectFit: "cover", cursor: "zoom-in" }} />
+            ) : (
+              <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "64px" }}>
+                {CATEGORY_ICONS[ad.category] || "📦"}
+              </div>
+            )}
+            {isPremium && (
+              <div style={{ position: "absolute", top: "12px", left: isRTL ? "12px" : "auto", right: isRTL ? "auto" : "12px" }}>
+                <span className="tag-premium">⭐ {t.premium}</span>
+              </div>
+            )}
+          </div>
+          {ad.images && ad.images.length > 1 && (
+            <div style={{ display: "flex", gap: "8px", padding: "12px" }}>
+              {ad.images.map((img, i) => (
+                <img key={i} src={img} alt="" onClick={() => setImgIndex(i)}
+                  style={{
+                    width: "60px", height: "60px", objectFit: "cover",
+                    borderRadius: "8px", cursor: "pointer",
+                    border: imgIndex === i ? "2px solid #1a6b3c" : "2px solid transparent",
+                    transition: "border 0.2s",
+                  }} />
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Details */}
+        <div style={{ background: "white", borderRadius: "20px", padding: "24px", boxShadow: "0 2px 20px rgba(0,0,0,0.08)" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "12px" }}>
+            <h1 style={{ fontSize: "22px", fontWeight: 800, color: "#1a2e1a", flex: 1 }}>{ad.title}</h1>
+            <span style={{ fontSize: "26px", fontWeight: 900, color: isPremium ? "#d4af37" : "#1a6b3c" }}>
+              {ad.price ? `${ad.price} ${t.MRU}` : "---"}
+            </span>
+          </div>
+
+          <div style={{ display: "flex", gap: "12px", margin: "12px 0", flexWrap: "wrap" }}>
+            <span style={{ background: "#e8f5e9", color: "#1a6b3c", padding: "4px 12px", borderRadius: "20px", fontSize: "13px", fontWeight: 600 }}>
+              📍 {ad.city}
+            </span>
+            {ad.condition && (
+              <span style={{ background: "#f0f4f0", color: "#666", padding: "4px 12px", borderRadius: "20px", fontSize: "13px", fontWeight: 600 }}>
+                {ad.condition === "new" ? t.new : t.used}
+              </span>
+            )}
+            <span style={{ background: "#f0f4f0", color: "#888", padding: "4px 12px", borderRadius: "20px", fontSize: "13px" }}>
+              👁 {ad.views} {t.views}
+            </span>
+          </div>
+
+          <p style={{ color: "#555", lineHeight: 1.7, fontSize: "15px", marginTop: "16px" }}>
+            {ad.description}
+          </p>
+
+          {/* Seller Info */}
+          <div style={{
+            marginTop: "20px", padding: "16px", background: "#f8fbf8",
+            borderRadius: "12px", display: "flex", alignItems: "center",
+            gap: "14px", flexWrap: "wrap",
+          }}>
+            <div style={{
+              width: "48px", height: "48px", borderRadius: "50%",
+              background: isPremium ? "linear-gradient(135deg, #d4af37, #f0d060)" : "#1a6b3c",
+              display: "flex", alignItems: "center", justifyContent: "center",
+              color: "white", fontSize: "20px", fontWeight: 800, flexShrink: 0,
+            }}>
+              {ad.userName?.[0] || "?"}
+            </div>
+            <div style={{ flex: 1 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                <span style={{ fontWeight: 800, fontSize: "15px" }}>{ad.userName}</span>
+                {seller?.verified && <span className="verified-badge">✓ {t.verified}</span>}
+                {isPremium && <span className="tag-premium">⭐</span>}
+                {ad.userPlan === "trader" && !isPremium && <span className="tag-trader">✓</span>}
+              </div>
+              <span style={{ fontSize: "12px", color: "#888" }}>
+                {new Date(ad.createdAt).toLocaleDateString(isRTL ? "ar-MR" : "fr-FR")}
+              </span>
+            </div>
+            {(ad.userPlan === "trader" || ad.userPlan === "premium") && (
+              <button
+                onClick={() => navigate("store", { userId: ad.userId })}
+                style={{
+                  background: "none", border: "2px solid #1a6b3c",
+                  color: "#1a6b3c", padding: "6px 14px", borderRadius: "10px",
+                  cursor: "pointer", fontFamily: "inherit", fontSize: "13px", fontWeight: 700,
+                }}
+              >
+                🏪 {t.storeProfile}
+              </button>
+            )}
+          </div>
+
+          {/* ===== أزرار التواصل - للزوار والمشترين فقط ===== */}
+          {(isVisitor || isAdmin) && (
+            <div style={{ marginTop: "20px" }}>
+              <p style={{ fontSize: "12px", fontWeight: 700, color: "#888", marginBottom: "10px", textTransform: "uppercase", letterSpacing: "0.5px" }}>
+                {isRTL ? "تواصل مع البائع" : "Contacter le vendeur"}
+              </p>
+              <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+                {ad.userPhone && (
+                  <>
+                    <a
+                      href={`https://wa.me/${ad.userPhone}`}
+                      target="_blank" rel="noreferrer"
+                      style={{
+                        flex: 1, minWidth: "120px",
+                        display: "flex", alignItems: "center", justifyContent: "center", gap: "8px",
+                        background: "#25D366", color: "white", padding: "12px 16px",
+                        borderRadius: "12px", textDecoration: "none",
+                        fontWeight: 700, fontSize: "14px", transition: "all 0.2s",
+                      }}
+                    >
+                      📱 {t.whatsapp}
+                    </a>
+                    <a
+                      href={`tel:${ad.userPhone}`}
+                      style={{
+                        flex: 1, minWidth: "120px",
+                        display: "flex", alignItems: "center", justifyContent: "center", gap: "8px",
+                        background: "#1a6b3c", color: "white", padding: "12px 16px",
+                        borderRadius: "12px", textDecoration: "none",
+                        fontWeight: 700, fontSize: "14px", transition: "all 0.2s",
+                      }}
+                    >
+                      📞 {t.call}
+                    </a>
+                  </>
+                )}
+                {isVisitor && (
+                  <button
+                    className="btn-outline"
+                    onClick={() => {
+                      if (!currentUser) { navigate("login"); return; }
+                      navigate("chat", { withUserId: ad.userId, adId: ad.id });
+                    }}
+                    style={{ flex: 1, minWidth: "120px" }}
+                  >
+                    💬 {t.message}
+                  </button>
+                )}
+              </div>
+
+              {/* زر الإبلاغ - للزوار فقط وليس للمشرف */}
+              {isVisitor && (
+                <button
+                  onClick={() => sendReport(ad.id, ad.title)}
+                  style={{
+                    marginTop: "14px", background: "#fff5f5",
+                    border: "1.5px solid #fca5a5", borderRadius: "10px",
+                    color: "#e74c3c", cursor: "pointer", fontFamily: "inherit",
+                    fontSize: "13px", fontWeight: 700, padding: "8px 16px",
+                    display: "flex", alignItems: "center", gap: "6px",
+                    transition: "all 0.2s",
+                  }}
+                >
+                  🚨 {t.report}
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* رسالة لصاحب الإعلان: لا يتواصل مع نفسه */}
+          {isOwner && (
+            <div style={{
+              marginTop: "16px", padding: "12px 16px",
+              background: "#f0f4f0", borderRadius: "10px",
+              color: "#888", fontSize: "13px", textAlign: "center",
+            }}>
+              💡 {isRTL ? "هذا إعلانك — المشترون سيتواصلون معك مباشرة" : "C'est votre annonce — les acheteurs vous contacteront"}
+            </div>
+          )}
+        </div>
+
+        {/* Similar Ads */}
+        {similarAds.length > 0 && (
+          <div>
+            <h2 className="section-title" style={{ marginBottom: "20px" }}>{t.similarAds}</h2>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: "14px" }}>
+              {similarAds.map(a => (
+                <AdCard key={a.id} ad={a} t={t} isRTL={isRTL} navigate={navigate} />
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Modal تعديل الإعلان */}
+      {showEditModal && editForm && (
+        <div className="modal-overlay">
+          <div className="modal-content" style={{ maxWidth: "520px" }}>
+            <h3 style={{ fontWeight: 800, fontSize: "20px", color: "#1a2e1a", marginBottom: "20px" }}>
+              ✏️ {isRTL ? "تعديل الإعلان" : "Modifier l'annonce"}
+            </h3>
+            <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+              <div>
+                <label style={{ display: "block", fontWeight: 700, marginBottom: "6px", fontSize: "13px", color: "#444" }}>{t.adTitle}</label>
+                <input className="input-field" value={editForm.title}
+                  onChange={e => setEditForm(f => ({ ...f, title: e.target.value }))} />
+              </div>
+              <div>
+                <label style={{ display: "block", fontWeight: 700, marginBottom: "6px", fontSize: "13px", color: "#444" }}>{t.adDesc}</label>
+                <textarea className="input-field" value={editForm.description}
+                  onChange={e => setEditForm(f => ({ ...f, description: e.target.value }))} />
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
+                <div>
+                  <label style={{ display: "block", fontWeight: 700, marginBottom: "6px", fontSize: "13px", color: "#444" }}>{t.adPrice}</label>
+                  <input className="input-field" type="number" value={editForm.price}
+                    onChange={e => setEditForm(f => ({ ...f, price: e.target.value }))} />
+                </div>
+                <div>
+                  <label style={{ display: "block", fontWeight: 700, marginBottom: "6px", fontSize: "13px", color: "#444" }}>{t.adCity}</label>
+                  <select className="input-field" value={editForm.city}
+                    onChange={e => setEditForm(f => ({ ...f, city: e.target.value }))}>
+                    {t.cities.map(c => <option key={c} value={c}>{c}</option>)}
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label style={{ display: "block", fontWeight: 700, marginBottom: "6px", fontSize: "13px", color: "#444" }}>{t.condition}</label>
+                <div style={{ display: "flex", gap: "10px" }}>
+                  {["new", "used"].map(c => (
+                    <button key={c}
+                      onClick={() => setEditForm(f => ({ ...f, condition: c }))}
+                      style={{
+                        flex: 1, padding: "10px",
+                        background: editForm.condition === c ? "#1a6b3c" : "white",
+                        color: editForm.condition === c ? "white" : "#1a2e1a",
+                        border: "2px solid " + (editForm.condition === c ? "#1a6b3c" : "#e0eae0"),
+                        borderRadius: "10px", cursor: "pointer", fontFamily: "inherit",
+                        fontWeight: 700, fontSize: "14px",
+                      }}
+                    >{c === "new" ? t.new : t.used}</button>
+                  ))}
+                </div>
+              </div>
+              <div style={{ display: "flex", gap: "10px", marginTop: "8px" }}>
+                <button className="btn-primary" onClick={saveEdit} style={{ flex: 1, padding: "13px" }}>
+                  💾 {isRTL ? "حفظ التعديلات" : "Enregistrer"}
+                </button>
+                <button className="btn-outline" onClick={() => setShowEditModal(false)} style={{ flex: 1, padding: "13px" }}>
+                  {isRTL ? "إلغاء" : "Annuler"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ============================================================
+// POST AD PAGE
+// ============================================================
+function PostAdPage({ t, isRTL, state, navigate, publishAd, showToast }) {
+  const [form, setForm] = useState({
+    category: "", title: "", description: "", price: "", city: "", condition: "new", images: [],
+  });
+
+  if (!state.currentUser) {
+    return (
+      <div style={{ maxWidth: "500px", margin: "60px auto", padding: "0 16px", textAlign: "center" }}>
+        <div style={{ background: "white", borderRadius: "20px", padding: "40px", boxShadow: "0 4px 20px rgba(0,0,0,0.08)" }}>
+          <div style={{ fontSize: "64px", marginBottom: "20px" }}>🔒</div>
+          <p style={{ fontSize: "18px", fontWeight: 700, color: "#1a2e1a", marginBottom: "20px" }}>{t.loginRequired}</p>
+          <div style={{ display: "flex", gap: "12px", justifyContent: "center" }}>
+            <button className="btn-primary" onClick={() => navigate("login")}>{t.login}</button>
+            <button className="btn-outline" onClick={() => navigate("register")}>{t.register}</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const categories = [
+    { key: "cars", label: t.cars }, { key: "realestate", label: t.realestate },
+    { key: "electronics", label: t.electronics }, { key: "furniture", label: t.furniture },
+    { key: "jobs", label: t.jobs }, { key: "clothes", label: t.clothes },
+    { key: "services", label: t.services }, { key: "animals", label: t.animals },
+    { key: "other", label: t.other },
+  ];
+
+  const handleImageUpload = (e) => {
+    const files = Array.from(e.target.files);
+    files.forEach(file => {
+      const reader = new FileReader();
+      reader.onload = ev => {
+        setForm(f => ({ ...f, images: [...f.images, ev.target.result].slice(0, 5) }));
+      };
+      reader.readAsDataURL(file);
+    });
+  };
+
+  const handleSubmit = () => {
+    if (!form.category || !form.title || !form.price || !form.city) {
+      showToast(isRTL ? "يرجى ملء الحقول المطلوبة" : "Veuillez remplir les champs requis", "error");
+      return;
+    }
+    publishAd(form);
+  };
+
+  return (
+    <div style={{ maxWidth: "700px", margin: "0 auto", padding: "24px 16px" }}>
+      <button onClick={() => navigate("home")} style={{
+        background: "none", border: "none", cursor: "pointer",
+        color: "#1a6b3c", fontSize: "15px", fontWeight: 700,
+        fontFamily: "inherit", marginBottom: "20px",
+        display: "flex", alignItems: "center", gap: "6px",
+      }}>
+        {isRTL ? "→" : "←"} {t.back}
+      </button>
+
+      <div style={{ background: "white", borderRadius: "20px", padding: "28px", boxShadow: "0 4px 20px rgba(0,0,0,0.08)" }}>
+        <h1 style={{ fontSize: "24px", fontWeight: 800, color: "#1a2e1a", marginBottom: "24px" }}>
+          📢 {t.addAd}
+        </h1>
+
+        <div style={{ display: "flex", flexDirection: "column", gap: "18px" }}>
+          {/* Category */}
+          <div>
+            <label style={{ display: "block", fontWeight: 700, marginBottom: "8px", color: "#444" }}>
+              {t.adCategory} *
+            </label>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "8px" }}>
+              {categories.map(cat => (
+                <button
+                  key={cat.key}
+                  onClick={() => setForm(f => ({ ...f, category: cat.key }))}
+                  style={{
+                    padding: "12px 8px", border: `2px solid ${form.category === cat.key ? "#1a6b3c" : "#e0eae0"}`,
+                    background: form.category === cat.key ? "#e8f5e9" : "white",
+                    borderRadius: "12px", cursor: "pointer", fontFamily: "inherit",
+                    fontSize: "13px", fontWeight: 700, color: "#1a2e1a",
+                    transition: "all 0.2s",
+                    display: "flex", flexDirection: "column", alignItems: "center", gap: "4px",
+                  }}
+                >
+                  <span style={{ fontSize: "22px" }}>{CATEGORY_ICONS[cat.key]}</span>
+                  {cat.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Title */}
+          <div>
+            <label style={{ display: "block", fontWeight: 700, marginBottom: "8px", color: "#444" }}>{t.adTitle} *</label>
+            <input className="input-field" value={form.title}
+              onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
+              placeholder={isRTL ? "أدخل عنوان الإعلان" : "Entrez le titre"} />
+          </div>
+
+          {/* Description */}
+          <div>
+            <label style={{ display: "block", fontWeight: 700, marginBottom: "8px", color: "#444" }}>{t.adDesc}</label>
+            <textarea className="input-field" value={form.description}
+              onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
+              placeholder={isRTL ? "أدخل وصف الإعلان" : "Description de l'annonce"} />
+          </div>
+
+          {/* Price & City Row */}
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "14px" }}>
+            <div>
+              <label style={{ display: "block", fontWeight: 700, marginBottom: "8px", color: "#444" }}>{t.adPrice} *</label>
+              <input className="input-field" type="number" value={form.price}
+                onChange={e => setForm(f => ({ ...f, price: e.target.value }))}
+                placeholder="0" />
+            </div>
+            <div>
+              <label style={{ display: "block", fontWeight: 700, marginBottom: "8px", color: "#444" }}>{t.adCity} *</label>
+              <select className="input-field" value={form.city}
+                onChange={e => setForm(f => ({ ...f, city: e.target.value }))}>
+                <option value="">{t.allCities}</option>
+                {t.cities.map(c => <option key={c} value={c}>{c}</option>)}
+              </select>
+            </div>
+          </div>
+
+          {/* Condition */}
+          <div>
+            <label style={{ display: "block", fontWeight: 700, marginBottom: "8px", color: "#444" }}>{t.condition}</label>
+            <div style={{ display: "flex", gap: "10px" }}>
+              {["new", "used"].map(c => (
+                <button key={c}
+                  onClick={() => setForm(f => ({ ...f, condition: c }))}
+                  style={{
+                    flex: 1, padding: "12px",
+                    background: form.condition === c ? "#1a6b3c" : "white",
+                    color: form.condition === c ? "white" : "#1a2e1a",
+                    border: "2px solid " + (form.condition === c ? "#1a6b3c" : "#e0eae0"),
+                    borderRadius: "12px", cursor: "pointer", fontFamily: "inherit",
+                    fontWeight: 700, fontSize: "14px", transition: "all 0.2s",
+                  }}
+                >
+                  {c === "new" ? t.new : t.used}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Images */}
+          <div>
+            <label style={{ display: "block", fontWeight: 700, marginBottom: "8px", color: "#444" }}>
+              {t.adImages} (max 5)
+            </label>
+            <label style={{
+              display: "flex", flexDirection: "column", alignItems: "center",
+              justifyContent: "center", gap: "8px", padding: "24px",
+              border: "2px dashed #1a6b3c", borderRadius: "12px",
+              cursor: "pointer", color: "#1a6b3c", fontWeight: 700,
+              transition: "all 0.2s",
+            }}>
+              <span style={{ fontSize: "32px" }}>📸</span>
+              <span>{isRTL ? "انقر لرفع الصور" : "Cliquez pour ajouter des photos"}</span>
+              <input type="file" accept="image/*" multiple onChange={handleImageUpload} style={{ display: "none" }} />
+            </label>
+            {form.images.length > 0 && (
+              <div style={{ display: "flex", gap: "8px", marginTop: "12px", flexWrap: "wrap" }}>
+                {form.images.map((img, i) => (
+                  <div key={i} style={{ position: "relative" }}>
+                    <img src={img} alt="" style={{ width: "70px", height: "70px", objectFit: "cover", borderRadius: "8px" }} />
+                    <button
+                      onClick={() => setForm(f => ({ ...f, images: f.images.filter((_, j) => j !== i) }))}
+                      style={{
+                        position: "absolute", top: "-6px", right: "-6px",
+                        width: "20px", height: "20px", borderRadius: "50%",
+                        background: "#e74c3c", color: "white", border: "none",
+                        cursor: "pointer", fontSize: "12px", fontWeight: 700,
+                        display: "flex", alignItems: "center", justifyContent: "center",
+                      }}
+                    >×</button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Submit */}
+          <button className="btn-gold" onClick={handleSubmit}
+            style={{ padding: "16px", fontSize: "16px", borderRadius: "14px" }}>
+            🚀 {t.publish}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================
+// LOGIN PAGE
+// ============================================================
+function LoginPage({ t, isRTL, navigate, handleLogin, showToast }) {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [forgotMode, setForgotMode] = useState(false);
+  const [error, setError] = useState("");
+
+  const handleSubmit = () => {
+    if (!forgotMode) {
+      const ok = handleLogin(email, password);
+      if (!ok) setError(isRTL ? "البريد أو كلمة المرور غير صحيحة" : "Email ou mot de passe incorrect");
+    } else {
+      showToast(t.resetSent);
+      setForgotMode(false);
+    }
+  };
+
+  return (
+    <div style={{ minHeight: "80vh", display: "flex", alignItems: "center", justifyContent: "center", padding: "24px 16px" }}>
+      <div style={{
+        background: "white", borderRadius: "24px", padding: "40px 32px",
+        width: "100%", maxWidth: "420px",
+        boxShadow: "0 8px 40px rgba(0,0,0,0.12)",
+        animation: "fadeInUp 0.4s ease",
+      }}>
+        <div style={{ textAlign: "center", marginBottom: "28px" }}>
+          <div style={{ fontSize: "48px", marginBottom: "12px" }}>🔐</div>
+          <h1 style={{ fontSize: "24px", fontWeight: 800, color: "#1a2e1a" }}>
+            {forgotMode ? t.resetPassword : t.login}
+          </h1>
+        </div>
+
+        <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+          <div>
+            <label style={{ display: "block", fontWeight: 700, marginBottom: "6px", fontSize: "14px", color: "#444" }}>{t.email}</label>
+            <input className="input-field" type="email" value={email}
+              onChange={e => { setEmail(e.target.value); setError(""); }}
+              placeholder="example@email.com" />
+          </div>
+
+          {!forgotMode && (
+            <div>
+              <label style={{ display: "block", fontWeight: 700, marginBottom: "6px", fontSize: "14px", color: "#444" }}>{t.password}</label>
+              <input className="input-field" type="password" value={password}
+                onChange={e => { setPassword(e.target.value); setError(""); }}
+                placeholder="••••••••" />
+            </div>
+          )}
+
+          {error && (
+            <p style={{ color: "#e74c3c", fontSize: "13px", fontWeight: 600, textAlign: "center" }}>{error}</p>
+          )}
+
+          <button className="btn-primary" onClick={handleSubmit}
+            style={{ padding: "14px", fontSize: "16px" }}>
+            {forgotMode ? t.resetPassword : t.login}
+          </button>
+
+          <button
+            onClick={() => setForgotMode(f => !f)}
+            style={{ background: "none", border: "none", cursor: "pointer", color: "#1a6b3c", fontFamily: "inherit", fontSize: "13px", fontWeight: 600 }}
+          >
+            {forgotMode ? t.hasAccount : t.forgotPassword}
+          </button>
+
+          <div style={{ textAlign: "center", color: "#888", fontSize: "14px" }}>
+            {t.noAccount}{" "}
+            <button
+              onClick={() => navigate("register")}
+              style={{ background: "none", border: "none", cursor: "pointer", color: "#1a6b3c", fontFamily: "inherit", fontSize: "14px", fontWeight: 700 }}
+            >
+              {t.register}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================
+// REGISTER PAGE
+// ============================================================
+function RegisterPage({ t, isRTL, navigate, handleRegister, showToast }) {
+  const [form, setForm] = useState({ name: "", email: "", password: "", confirmPassword: "", phone: "", city: "", accountType: "individual" });
+  const [error, setError] = useState("");
+
+  const handleSubmit = () => {
+    if (!form.name || !form.email || !form.password || !form.phone) {
+      setError(isRTL ? "يرجى ملء جميع الحقول" : "Veuillez remplir tous les champs");
+      return;
+    }
+    if (form.password !== form.confirmPassword) {
+      setError(isRTL ? "كلمتا المرور غير متطابقتين" : "Les mots de passe ne correspondent pas");
+      return;
+    }
+    const ok = handleRegister({
+      name: form.name, email: form.email, password: form.password,
+      phone: form.phone, city: form.city, accountType: form.accountType,
+    });
+    if (!ok) setError(isRTL ? "البريد الإلكتروني مستخدم مسبقاً" : "Email déjà utilisé");
+  };
+
+  return (
+    <div style={{ minHeight: "80vh", display: "flex", alignItems: "center", justifyContent: "center", padding: "24px 16px" }}>
+      <div style={{
+        background: "white", borderRadius: "24px", padding: "40px 32px",
+        width: "100%", maxWidth: "460px",
+        boxShadow: "0 8px 40px rgba(0,0,0,0.12)",
+        animation: "fadeInUp 0.4s ease",
+      }}>
+        <div style={{ textAlign: "center", marginBottom: "28px" }}>
+          <div style={{ fontSize: "48px", marginBottom: "12px" }}>✨</div>
+          <h1 style={{ fontSize: "24px", fontWeight: 800, color: "#1a2e1a" }}>{t.register}</h1>
+        </div>
+
+        <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+          {/* Account Type */}
+          <div>
+            <label style={{ display: "block", fontWeight: 700, marginBottom: "8px", fontSize: "14px", color: "#444" }}>{t.accountType}</label>
+            <div style={{ display: "flex", gap: "10px" }}>
+              {["individual", "business"].map(type => (
+                <button key={type}
+                  onClick={() => setForm(f => ({ ...f, accountType: type }))}
+                  style={{
+                    flex: 1, padding: "12px",
+                    background: form.accountType === type ? "#1a6b3c" : "white",
+                    color: form.accountType === type ? "white" : "#1a2e1a",
+                    border: "2px solid " + (form.accountType === type ? "#1a6b3c" : "#e0eae0"),
+                    borderRadius: "12px", cursor: "pointer", fontFamily: "inherit",
+                    fontWeight: 700, fontSize: "14px", transition: "all 0.2s",
+                  }}
+                >
+                  {type === "individual" ? "👤 " + t.individual : "🏪 " + t.business}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {[
+            { key: "name", label: t.fullName, type: "text", placeholder: isRTL ? "أدخل اسمك الكامل" : "Votre nom complet" },
+            { key: "email", label: t.email, type: "email", placeholder: "email@example.com" },
+            { key: "phone", label: t.phone, type: "tel", placeholder: "+222..." },
+          ].map(field => (
+            <div key={field.key}>
+              <label style={{ display: "block", fontWeight: 700, marginBottom: "6px", fontSize: "14px", color: "#444" }}>{field.label}</label>
+              <input className="input-field" type={field.type} value={form[field.key]}
+                onChange={e => { setForm(f => ({ ...f, [field.key]: e.target.value })); setError(""); }}
+                placeholder={field.placeholder} />
+            </div>
+          ))}
+
+          <div>
+            <label style={{ display: "block", fontWeight: 700, marginBottom: "6px", fontSize: "14px", color: "#444" }}>{t.city}</label>
+            <select className="input-field" value={form.city}
+              onChange={e => setForm(f => ({ ...f, city: e.target.value }))}>
+              <option value="">{t.allCities}</option>
+              {t.cities.map(c => <option key={c} value={c}>{c}</option>)}
+            </select>
+          </div>
+
+          {[
+            { key: "password", label: t.password, placeholder: "••••••••" },
+            { key: "confirmPassword", label: t.confirmPassword, placeholder: "••••••••" },
+          ].map(field => (
+            <div key={field.key}>
+              <label style={{ display: "block", fontWeight: 700, marginBottom: "6px", fontSize: "14px", color: "#444" }}>{field.label}</label>
+              <input className="input-field" type="password" value={form[field.key]}
+                onChange={e => { setForm(f => ({ ...f, [field.key]: e.target.value })); setError(""); }}
+                placeholder={field.placeholder} />
+            </div>
+          ))}
+
+          {error && <p style={{ color: "#e74c3c", fontSize: "13px", fontWeight: 600, textAlign: "center" }}>{error}</p>}
+
+          <button className="btn-primary" onClick={handleSubmit}
+            style={{ padding: "14px", fontSize: "16px" }}>
+            ✨ {t.register}
+          </button>
+
+          <div style={{ textAlign: "center", color: "#888", fontSize: "14px" }}>
+            {t.hasAccount}{" "}
+            <button onClick={() => navigate("login")}
+              style={{ background: "none", border: "none", cursor: "pointer", color: "#1a6b3c", fontFamily: "inherit", fontSize: "14px", fontWeight: 700 }}>
+              {t.login}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================
+// DASHBOARD PAGE
+// ============================================================
+function DashboardPage({ t, isRTL, state, navigate, deleteAd }) {
+  const { currentUser } = state;
+  if (!currentUser) { navigate("login"); return null; }
+  const myAds = state.ads.filter(a => a.userId === currentUser.id);
+  const totalViews = myAds.reduce((s, a) => s + (a.views || 0), 0);
+
+  return (
+    <div style={{ maxWidth: "900px", margin: "0 auto", padding: "24px 16px" }}>
+      <button onClick={() => navigate("home")} style={{
+        background: "none", border: "none", cursor: "pointer", color: "#1a6b3c",
+        fontSize: "15px", fontWeight: 700, fontFamily: "inherit", marginBottom: "20px",
+        display: "flex", alignItems: "center", gap: "6px",
+      }}>
+        {isRTL ? "→" : "←"} {t.back}
+      </button>
+
+      <h1 style={{ fontSize: "26px", fontWeight: 800, color: "#1a2e1a", marginBottom: "24px" }}>
+        📋 {t.myAds}
+      </h1>
+
+      {/* Stats Cards */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: "14px", marginBottom: "28px" }}>
+        {[
+          { label: isRTL ? "إجمالي الإعلانات" : "Total annonces", value: myAds.length, icon: "📢", color: "#1a6b3c" },
+          { label: isRTL ? "إجمالي المشاهدات" : "Vues totales", value: totalViews, icon: "👁", color: "#0f4c75" },
+          { label: isRTL ? "الباقة الحالية" : "Abonnement", value: currentUser.plan === "premium" ? "⭐ Premium" : currentUser.plan === "trader" ? "✓ " + t.trader : t.free, icon: "💎", color: "#6c3483" },
+        ].map((stat, i) => (
+          <div key={i} style={{
+            background: "white", borderRadius: "16px", padding: "20px",
+            boxShadow: "0 2px 15px rgba(0,0,0,0.06)", textAlign: "center",
+          }}>
+            <div style={{ fontSize: "32px", marginBottom: "8px" }}>{stat.icon}</div>
+            <div style={{ fontSize: "22px", fontWeight: 800, color: stat.color }}>{stat.value}</div>
+            <div style={{ fontSize: "12px", color: "#888", marginTop: "4px" }}>{stat.label}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* My Ads List */}
+      {myAds.length === 0 ? (
+        <div style={{ textAlign: "center", padding: "60px 20px", background: "white", borderRadius: "20px" }}>
+          <div style={{ fontSize: "64px", marginBottom: "16px" }}>📭</div>
+          <p style={{ fontSize: "18px", fontWeight: 700, color: "#666" }}>{t.noAdsYet}</p>
+          <button className="btn-primary" onClick={() => navigate("post-ad")} style={{ marginTop: "20px" }}>
+            + {t.addAd}
+          </button>
+        </div>
+      ) : (
+        <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+          {myAds.map(ad => (
+            <div key={ad.id} style={{
+              background: "white", borderRadius: "16px", padding: "16px",
+              boxShadow: "0 2px 15px rgba(0,0,0,0.06)",
+              display: "flex", alignItems: "center", gap: "14px", flexWrap: "wrap",
+            }}>
+              {/* Image */}
+              <div style={{
+                width: "70px", height: "70px", borderRadius: "12px",
+                overflow: "hidden", flexShrink: 0, background: "#e8f5e9",
+                display: "flex", alignItems: "center", justifyContent: "center",
+              }}>
+                {ad.images?.[0] ? (
+                  <img src={ad.images[0]} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                ) : (
+                  <span style={{ fontSize: "28px" }}>{CATEGORY_ICONS[ad.category] || "📦"}</span>
+                )}
+              </div>
+              {/* Info */}
+              <div style={{ flex: 1, minWidth: "150px" }}>
+                <p style={{ fontWeight: 700, fontSize: "15px", color: "#1a2e1a" }}>{ad.title}</p>
+                <p style={{ color: "#1a6b3c", fontWeight: 800, fontSize: "16px" }}>
+                  {ad.price} {t.MRU}
+                </p>
+                <p style={{ color: "#888", fontSize: "12px" }}>
+                  {ad.city} • 👁 {ad.views || 0} {t.views}
+                </p>
+              </div>
+              {/* Actions */}
+              <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                <button
+                  onClick={() => navigate("ad-detail", { adId: ad.id })}
+                  style={{
+                    background: "#e8f5e9", color: "#1a6b3c", border: "none",
+                    padding: "8px 14px", borderRadius: "10px", cursor: "pointer",
+                    fontFamily: "inherit", fontSize: "13px", fontWeight: 700,
+                  }}
+                >
+                  👁 {isRTL ? "عرض" : "Voir"}
+                </button>
+                <button
+                  onClick={() => deleteAd(ad.id)}
+                  style={{
+                    background: "#fde8e8", color: "#e74c3c", border: "none",
+                    padding: "8px 14px", borderRadius: "10px", cursor: "pointer",
+                    fontFamily: "inherit", fontSize: "13px", fontWeight: 700,
+                  }}
+                >
+                  🗑 {t.delete}
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ============================================================
+// PACKAGES PAGE
+// ============================================================
+function PackagesPage({ t, isRTL, state, navigate, requestSubscription, showToast }) {
+  const { currentUser } = state;
+  const [showContactModal, setShowContactModal] = useState(null);
+
+  const plans = [
+    {
+      key: "free",
+      name: t.free,
+      price: t.planPrices.free,
+      features: t.planFeatures.free,
+      color: "#1a6b3c",
+      icon: "🌱",
+      badge: null,
+    },
+    {
+      key: "trader",
+      name: t.trader,
+      price: t.planPrices.trader,
+      features: t.planFeatures.trader,
+      color: "#0f4c75",
+      icon: "🏪",
+      badge: "popular",
+    },
+    {
+      key: "premium",
+      name: t.premium,
+      price: t.planPrices.premium,
+      features: t.planFeatures.premium,
+      color: "#d4af37",
+      icon: "⭐",
+      badge: "best",
+    },
+  ];
+
+  return (
+    <div style={{ maxWidth: "1000px", margin: "0 auto", padding: "24px 16px" }}>
+      <button onClick={() => navigate("home")} style={{
+        background: "none", border: "none", cursor: "pointer", color: "#1a6b3c",
+        fontSize: "15px", fontWeight: 700, fontFamily: "inherit", marginBottom: "20px",
+        display: "flex", alignItems: "center", gap: "6px",
+      }}>
+        {isRTL ? "→" : "←"} {t.back}
+      </button>
+
+      <div style={{ textAlign: "center", marginBottom: "36px" }}>
+        <h1 style={{ fontSize: "32px", fontWeight: 900, color: "#1a2e1a" }}>💎 {t.packages}</h1>
+        <p style={{ color: "#666", marginTop: "8px" }}>
+          {isRTL ? "اختر الباقة المناسبة لك" : "Choisissez l'abonnement qui vous convient"}
+        </p>
+      </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "20px", marginBottom: "40px" }}>
+        {plans.map(plan => {
+          const isCurrentPlan = currentUser?.plan === plan.key;
+          const isPremiumPlan = plan.key === "premium";
+          return (
+            <div key={plan.key} style={{
+              background: isPremiumPlan
+                ? "linear-gradient(135deg, #1a2e1a, #0f3d22)"
+                : "white",
+              borderRadius: "24px",
+              border: isPremiumPlan ? "2px solid #d4af37" : "2px solid #e0eae0",
+              padding: "32px 24px",
+              boxShadow: isPremiumPlan
+                ? "0 8px 40px rgba(212,175,55,0.2)"
+                : "0 4px 20px rgba(0,0,0,0.08)",
+              position: "relative",
+              transform: isPremiumPlan ? "scale(1.03)" : "scale(1)",
+              transition: "all 0.3s",
+            }}>
+              {plan.badge === "popular" && (
+                <div style={{
+                  position: "absolute", top: "-14px", left: "50%",
+                  transform: "translateX(-50%)",
+                  background: "#0f4c75", color: "white",
+                  padding: "4px 16px", borderRadius: "20px",
+                  fontSize: "12px", fontWeight: 800, whiteSpace: "nowrap",
+                }}>
+                  {isRTL ? "🔥 الأكثر شعبية" : "🔥 Le plus populaire"}
+                </div>
+              )}
+              {plan.badge === "best" && (
+                <div style={{
+                  position: "absolute", top: "-14px", left: "50%",
+                  transform: "translateX(-50%)",
+                  background: "linear-gradient(135deg, #d4af37, #f0d060)",
+                  color: "#1a2e1a",
+                  padding: "4px 16px", borderRadius: "20px",
+                  fontSize: "12px", fontWeight: 800, whiteSpace: "nowrap",
+                }}>
+                  ⭐ {isRTL ? "الأفضل" : "Meilleur"}
+                </div>
+              )}
+
+              <div style={{ textAlign: "center", marginBottom: "24px" }}>
+                <div style={{ fontSize: "48px", marginBottom: "8px" }}>{plan.icon}</div>
+                <h3 style={{ fontSize: "22px", fontWeight: 800, color: isPremiumPlan ? "#d4af37" : "#1a2e1a" }}>
+                  {plan.name}
+                </h3>
+                <div style={{
+                  fontSize: "28px", fontWeight: 900,
+                  color: isPremiumPlan ? "white" : plan.color,
+                  marginTop: "8px",
+                }}>
+                  {plan.price}
+                </div>
+              </div>
+
+              <div style={{ display: "flex", flexDirection: "column", gap: "10px", marginBottom: "24px" }}>
+                {plan.features.map((f, i) => (
+                  <div key={i} style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                    <span style={{ color: isPremiumPlan ? "#d4af37" : "#1a6b3c", fontWeight: 800, fontSize: "16px" }}>✓</span>
+                    <span style={{ fontSize: "14px", color: isPremiumPlan ? "rgba(255,255,255,0.85)" : "#555" }}>{f}</span>
+                  </div>
+                ))}
+              </div>
+
+              {isCurrentPlan ? (
+                <div style={{
+                  textAlign: "center", padding: "14px",
+                  background: isPremiumPlan ? "rgba(212,175,55,0.2)" : "#e8f5e9",
+                  borderRadius: "12px",
+                  color: isPremiumPlan ? "#d4af37" : "#1a6b3c",
+                  fontWeight: 800, fontSize: "15px",
+                }}>
+                  ✓ {isRTL ? "باقتك الحالية" : "Votre abonnement actuel"}
+                </div>
+              ) : plan.key === "free" ? null : (
+                <button
+                  className={isPremiumPlan ? "btn-gold" : "btn-primary"}
+                  onClick={() => {
+                    if (!currentUser) { navigate("login"); return; }
+                    setShowContactModal(plan);
+                  }}
+                  style={{ width: "100%", padding: "14px", fontSize: "15px" }}
+                >
+                  {t.subscribe}
+                </button>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Boost Ad */}
+      <div style={{
+        background: "linear-gradient(135deg, #d4af37, #f0d060)",
+        borderRadius: "20px", padding: "24px",
+        display: "flex", alignItems: "center", justifyContent: "space-between",
+        flexWrap: "wrap", gap: "16px",
+        boxShadow: "0 4px 20px rgba(212,175,55,0.3)",
+      }}>
+        <div>
+          <h3 style={{ fontSize: "18px", fontWeight: 800, color: "#1a2e1a" }}>⚡ {t.featuredFor24h}</h3>
+          <p style={{ color: "#333", fontSize: "14px", marginTop: "4px" }}>
+            {isRTL ? "مُيّز إعلانك لمدة 24 ساعة لمزيد من الظهور" : "Mettez en avant votre annonce pendant 24h"}
+          </p>
+        </div>
+        <button
+          className="btn-primary"
+          onClick={() => {
+            if (!currentUser) { navigate("login"); return; }
+            setShowContactModal({ key: "boost", name: t.featuredFor24h, price: "100 MRU" });
+          }}
+          style={{ background: "#1a2e1a", color: "white" }}
+        >
+          {t.boostAd}
+        </button>
+      </div>
+
+      {/* Contact Modal */}
+      {showContactModal && (
+        <div className="modal-overlay">
+          <div className="modal-content" style={{ textAlign: "center" }}>
+            <div style={{ fontSize: "48px", marginBottom: "16px" }}>📱</div>
+            <h3 style={{ fontSize: "20px", fontWeight: 800, color: "#1a2e1a", marginBottom: "12px" }}>
+              {showContactModal.name}
+            </h3>
+            <p style={{ color: "#555", marginBottom: "20px", lineHeight: 1.6 }}>{t.contactAdmin}</p>
+            <a
+              href="https://wa.me/22200000000"
+              target="_blank" rel="noreferrer"
+              style={{
+                display: "inline-flex", alignItems: "center", gap: "10px",
+                background: "#25D366", color: "white", padding: "14px 28px",
+                borderRadius: "14px", textDecoration: "none",
+                fontWeight: 800, fontSize: "16px",
+              }}
+              onClick={() => {
+                requestSubscription(showContactModal.key);
+                setShowContactModal(null);
+              }}
+            >
+              📱 واتساب الإدارة
+            </a>
+            <button
+              onClick={() => setShowContactModal(null)}
+              style={{
+                display: "block", margin: "16px auto 0",
+                background: "none", border: "none", cursor: "pointer",
+                color: "#888", fontFamily: "inherit", fontSize: "14px",
+              }}
+            >
+              {isRTL ? "إغلاق" : "Fermer"}
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ============================================================
+// STORE PAGE
+// ============================================================
+function StorePage({ t, isRTL, state, navigate, userId, rateUser }) {
+  const seller = state.users.find(u => u.id === userId);
+  const [rating, setRating] = useState(0);
+  const [showRating, setShowRating] = useState(false);
+
+  if (!seller) return (
+    <div style={{ textAlign: "center", padding: "80px 20px" }}>
+      <p style={{ fontSize: "18px", color: "#666" }}>
+        {isRTL ? "المتجر غير موجود" : "Boutique introuvable"}
+      </p>
+    </div>
+  );
+
+  const storeAds = state.ads.filter(a => a.userId === userId);
+  const avgRating = seller.ratings?.length
+    ? (seller.ratings.reduce((s, r) => s + r, 0) / seller.ratings.length).toFixed(1)
+    : null;
+  const isPremium = seller.plan === "premium";
+
+  return (
+    <div style={{ maxWidth: "900px", margin: "0 auto", padding: "24px 16px" }}>
+      <button onClick={() => navigate("home")} style={{
+        background: "none", border: "none", cursor: "pointer", color: "#1a6b3c",
+        fontSize: "15px", fontWeight: 700, fontFamily: "inherit", marginBottom: "20px",
+        display: "flex", alignItems: "center", gap: "6px",
+      }}>
+        {isRTL ? "→" : "←"} {t.back}
+      </button>
+
+      {/* Store Header */}
+      <div style={{
+        background: isPremium
+          ? "linear-gradient(135deg, #1a2e1a, #0f3d22)"
+          : "linear-gradient(135deg, #0f3d22, #1a6b3c)",
+        borderRadius: "24px", padding: "32px 24px",
+        marginBottom: "24px",
+        border: isPremium ? "2px solid #d4af37" : "none",
+        boxShadow: isPremium ? "0 8px 40px rgba(212,175,55,0.2)" : "0 4px 20px rgba(0,0,0,0.1)",
+      }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "20px", flexWrap: "wrap" }}>
+          <div style={{
+            width: "80px", height: "80px", borderRadius: "50%",
+            background: isPremium ? "linear-gradient(135deg, #d4af37, #f0d060)" : "rgba(255,255,255,0.2)",
+            display: "flex", alignItems: "center", justifyContent: "center",
+            fontSize: "36px", fontWeight: 800, color: isPremium ? "#1a2e1a" : "white",
+            border: isPremium ? "3px solid #d4af37" : "3px solid rgba(255,255,255,0.3)",
+            flexShrink: 0,
+          }}>
+            {seller.name[0]}
+          </div>
+          <div style={{ flex: 1 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+              <h2 style={{ fontSize: "24px", fontWeight: 800, color: isPremium ? "#d4af37" : "white" }}>
+                {seller.name}
+              </h2>
+              {seller.verified && (
+                <span className="verified-badge">✓ {t.verified}</span>
+              )}
+              {isPremium && <span className="tag-premium">⭐ {t.premium}</span>}
+            </div>
+            {seller.city && (
+              <p style={{ color: "rgba(255,255,255,0.7)", fontSize: "14px", marginTop: "4px" }}>
+                📍 {seller.city}
+              </p>
+            )}
+            {avgRating && (
+              <p style={{ color: "#d4af37", fontSize: "16px", fontWeight: 700, marginTop: "6px" }}>
+                ⭐ {avgRating} ({seller.ratings.length} {t.ratings})
+              </p>
+            )}
+          </div>
+          {seller.phone && (
+            <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+              <a href={`https://wa.me/${seller.phone}`} target="_blank" rel="noreferrer"
+                style={{
+                  background: "#25D366", color: "white", padding: "10px 16px",
+                  borderRadius: "12px", textDecoration: "none", fontWeight: 700, fontSize: "14px",
+                }}>
+                📱 {t.whatsapp}
+              </a>
+              <a href={`tel:${seller.phone}`}
+                style={{
+                  background: "rgba(255,255,255,0.2)", color: "white", padding: "10px 16px",
+                  borderRadius: "12px", textDecoration: "none", fontWeight: 700, fontSize: "14px",
+                }}>
+                📞 {t.call}
+              </a>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Rate Button */}
+      {state.currentUser && state.currentUser.id !== userId && (
+        <div style={{ marginBottom: "20px" }}>
+          {!showRating ? (
+            <button onClick={() => setShowRating(true)}
+              style={{
+                background: "#fff7e0", border: "2px solid #d4af37", color: "#1a2e1a",
+                padding: "10px 20px", borderRadius: "12px", cursor: "pointer",
+                fontFamily: "inherit", fontSize: "14px", fontWeight: 700,
+              }}>
+              ⭐ {t.ratings}
+            </button>
+          ) : (
+            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              {[1, 2, 3, 4, 5].map(star => (
+                <button key={star} onClick={() => { setRating(star); rateUser(userId, star); setShowRating(false); }}
+                  style={{
+                    background: "none", border: "none", cursor: "pointer",
+                    fontSize: "28px", filter: star <= rating ? "none" : "grayscale(1)",
+                    transition: "all 0.1s",
+                  }}>⭐</button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Store Ads */}
+      <h2 className="section-title" style={{ marginBottom: "20px" }}>
+        {isRTL ? "إعلانات المتجر" : "Annonces de la boutique"} ({storeAds.length})
+      </h2>
+
+      {storeAds.length === 0 ? (
+        <div style={{ textAlign: "center", padding: "60px 20px", background: "white", borderRadius: "20px" }}>
+          <div style={{ fontSize: "48px", marginBottom: "12px" }}>📭</div>
+          <p style={{ color: "#666", fontWeight: 700 }}>{t.noAdsYet}</p>
+        </div>
+      ) : (
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: "16px" }}>
+          {storeAds.map(ad => (
+            <AdCard key={ad.id} ad={ad} t={t} isRTL={isRTL} navigate={navigate} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ============================================================
+// CHAT PAGE
+// ============================================================
+function ChatPage({ t, isRTL, state, navigate, withUserId, adId, sendMessage }) {
+  const { currentUser } = state;
+  const [text, setText] = useState("");
+  const messagesEndRef = useRef(null);
+
+  if (!currentUser) { navigate("login"); return null; }
+
+  const otherUser = state.users.find(u => u.id === withUserId);
+  const ad = state.ads.find(a => a.id === adId);
+  const conversation = state.messages.filter(m =>
+    (m.fromId === currentUser.id && m.toId === withUserId) ||
+    (m.fromId === withUserId && m.toId === currentUser.id)
+  ).filter(m => !adId || m.adId === adId);
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [conversation.length]);
+
+  const handleSend = () => {
+    if (!text.trim()) return;
+    sendMessage(withUserId, adId, text.trim());
+    setText("");
+  };
+
+  return (
+    <div style={{ maxWidth: "700px", margin: "0 auto", padding: "24px 16px" }}>
+      <button onClick={() => navigate("home")} style={{
+        background: "none", border: "none", cursor: "pointer", color: "#1a6b3c",
+        fontSize: "15px", fontWeight: 700, fontFamily: "inherit", marginBottom: "20px",
+        display: "flex", alignItems: "center", gap: "6px",
+      }}>
+        {isRTL ? "→" : "←"} {t.back}
+      </button>
+
+      {/* Chat Header */}
+      <div style={{
+        background: "linear-gradient(135deg, #0f3d22, #1a6b3c)",
+        borderRadius: "20px 20px 0 0", padding: "16px 20px",
+        display: "flex", alignItems: "center", gap: "14px",
+      }}>
+        <div style={{
+          width: "44px", height: "44px", borderRadius: "50%",
+          background: "rgba(255,255,255,0.2)",
+          display: "flex", alignItems: "center", justifyContent: "center",
+          fontSize: "20px", fontWeight: 800, color: "white",
+        }}>
+          {otherUser?.name?.[0] || "?"}
+        </div>
+        <div>
+          <p style={{ fontWeight: 800, color: "white", fontSize: "16px" }}>{otherUser?.name || t.chatWith}</p>
+          {ad && <p style={{ color: "rgba(255,255,255,0.7)", fontSize: "12px" }}>{ad.title}</p>}
+        </div>
+      </div>
+
+      {/* Messages */}
+      <div style={{
+        background: "#f8fbf8", padding: "20px", minHeight: "350px", maxHeight: "450px",
+        overflowY: "auto", display: "flex", flexDirection: "column", gap: "12px",
+      }}>
+        {conversation.length === 0 ? (
+          <div style={{ textAlign: "center", padding: "40px", color: "#999" }}>
+            <div style={{ fontSize: "48px", marginBottom: "12px" }}>💬</div>
+            <p style={{ fontWeight: 600 }}>{t.startChat}</p>
+          </div>
+        ) : conversation.map(msg => {
+          const isMe = msg.fromId === currentUser.id;
+          return (
+            <div key={msg.id} style={{
+              display: "flex", justifyContent: isMe ? (isRTL ? "flex-start" : "flex-end") : (isRTL ? "flex-end" : "flex-start"),
+            }}>
+              <div style={{
+                maxWidth: "70%", padding: "12px 16px",
+                background: isMe ? "#1a6b3c" : "white",
+                color: isMe ? "white" : "#1a2e1a",
+                borderRadius: isMe
+                  ? isRTL ? "18px 18px 18px 4px" : "18px 18px 4px 18px"
+                  : isRTL ? "18px 18px 4px 18px" : "18px 18px 18px 4px",
+                boxShadow: "0 2px 8px rgba(0,0,0,0.08)",
+                fontSize: "15px", lineHeight: 1.5,
+              }}>
+                <p>{msg.text}</p>
+                <p style={{ fontSize: "10px", opacity: 0.6, marginTop: "4px" }}>
+                  {new Date(msg.createdAt).toLocaleTimeString(isRTL ? "ar" : "fr", { hour: "2-digit", minute: "2-digit" })}
+                </p>
+              </div>
+            </div>
+          );
+        })}
+        <div ref={messagesEndRef} />
+      </div>
+
+      {/* Input */}
+      <div style={{
+        background: "white", borderRadius: "0 0 20px 20px", padding: "14px",
+        display: "flex", gap: "10px", borderTop: "1px solid #e0eae0",
+        boxShadow: "0 4px 20px rgba(0,0,0,0.08)",
+      }}>
+        <input
+          className="input-field"
+          value={text}
+          onChange={e => setText(e.target.value)}
+          onKeyDown={e => e.key === "Enter" && handleSend()}
+          placeholder={t.typeMessage}
+          style={{ flex: 1 }}
+        />
+        <button className="btn-primary" onClick={handleSend} style={{ padding: "12px 20px", flexShrink: 0 }}>
+          {isRTL ? "⬅ " : "➡ "}{t.sendMessage}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================
+// INBOX PAGE
+// ============================================================
+function InboxPage({ t, isRTL, state, navigate }) {
+  const { currentUser } = state;
+  if (!currentUser) { navigate("login"); return null; }
+
+  const conversations = {};
+  state.messages.forEach(msg => {
+    if (msg.fromId === currentUser.id || msg.toId === currentUser.id) {
+      const otherId = msg.fromId === currentUser.id ? msg.toId : msg.fromId;
+      const key = `${otherId}_${msg.adId || ""}`;
+      if (!conversations[key] || new Date(msg.createdAt) > new Date(conversations[key].lastMsg.createdAt)) {
+        conversations[key] = { otherId, adId: msg.adId, lastMsg: msg };
+      }
+    }
+  });
+
+  const convList = Object.values(conversations);
+
+  return (
+    <div style={{ maxWidth: "700px", margin: "0 auto", padding: "24px 16px" }}>
+      <button onClick={() => navigate("home")} style={{
+        background: "none", border: "none", cursor: "pointer", color: "#1a6b3c",
+        fontSize: "15px", fontWeight: 700, fontFamily: "inherit", marginBottom: "20px",
+        display: "flex", alignItems: "center", gap: "6px",
+      }}>
+        {isRTL ? "→" : "←"} {t.back}
+      </button>
+
+      <h1 style={{ fontSize: "24px", fontWeight: 800, color: "#1a2e1a", marginBottom: "20px" }}>
+        💬 {t.inbox}
+      </h1>
+
+      {convList.length === 0 ? (
+        <div style={{ textAlign: "center", padding: "60px 20px", background: "white", borderRadius: "20px" }}>
+          <div style={{ fontSize: "64px", marginBottom: "16px" }}>📭</div>
+          <p style={{ fontSize: "18px", fontWeight: 700, color: "#666" }}>{t.noMessages}</p>
+        </div>
+      ) : convList.map((conv, i) => {
+        const otherUser = state.users.find(u => u.id === conv.otherId);
+        const ad = state.ads.find(a => a.id === conv.adId);
+        return (
+          <div
+            key={i}
+            onClick={() => navigate("chat", { withUserId: conv.otherId, adId: conv.adId })}
+            style={{
+              background: "white", borderRadius: "16px", padding: "16px",
+              boxShadow: "0 2px 15px rgba(0,0,0,0.06)",
+              display: "flex", alignItems: "center", gap: "14px",
+              cursor: "pointer", marginBottom: "10px",
+              transition: "all 0.2s",
+              border: "2px solid transparent",
+            }}
+            onMouseEnter={e => e.currentTarget.style.border = "2px solid #1a6b3c"}
+            onMouseLeave={e => e.currentTarget.style.border = "2px solid transparent"}
+          >
+            <div style={{
+              width: "48px", height: "48px", borderRadius: "50%",
+              background: "#1a6b3c",
+              display: "flex", alignItems: "center", justifyContent: "center",
+              fontSize: "20px", fontWeight: 800, color: "white", flexShrink: 0,
+            }}>
+              {otherUser?.name?.[0] || "?"}
+            </div>
+            <div style={{ flex: 1, overflow: "hidden" }}>
+              <p style={{ fontWeight: 700, color: "#1a2e1a" }}>{otherUser?.name || "مستخدم"}</p>
+              {ad && <p style={{ fontSize: "12px", color: "#1a6b3c", marginTop: "2px" }}>{ad.title}</p>}
+              <p style={{ fontSize: "13px", color: "#888", marginTop: "4px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                {conv.lastMsg.text}
+              </p>
+            </div>
+            <span style={{ fontSize: "11px", color: "#aaa", flexShrink: 0 }}>
+              {new Date(conv.lastMsg.createdAt).toLocaleDateString(isRTL ? "ar" : "fr")}
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+// ============================================================
+// SETTINGS PAGE
+// ============================================================
+function SettingsPage({ t, isRTL, state, navigate, handleLogout }) {
+  const { currentUser } = state;
+  if (!currentUser) { navigate("login"); return null; }
+
+  return (
+    <div style={{ maxWidth: "600px", margin: "0 auto", padding: "24px 16px" }}>
+      <button onClick={() => navigate("home")} style={{
+        background: "none", border: "none", cursor: "pointer", color: "#1a6b3c",
+        fontSize: "15px", fontWeight: 700, fontFamily: "inherit", marginBottom: "20px",
+        display: "flex", alignItems: "center", gap: "6px",
+      }}>
+        {isRTL ? "→" : "←"} {t.back}
+      </button>
+
+      <h1 style={{ fontSize: "24px", fontWeight: 800, color: "#1a2e1a", marginBottom: "24px" }}>
+        ⚙️ {t.settings}
+      </h1>
+
+      <div style={{ background: "white", borderRadius: "20px", overflow: "hidden", boxShadow: "0 4px 20px rgba(0,0,0,0.08)" }}>
+        {/* User Info */}
+        <div style={{
+          padding: "24px",
+          background: "linear-gradient(135deg, #0f3d22, #1a6b3c)",
+          display: "flex", alignItems: "center", gap: "16px",
+        }}>
+          <div style={{
+            width: "60px", height: "60px", borderRadius: "50%",
+            background: currentUser.plan === "premium"
+              ? "linear-gradient(135deg, #d4af37, #f0d060)"
+              : "rgba(255,255,255,0.2)",
+            display: "flex", alignItems: "center", justifyContent: "center",
+            fontSize: "26px", fontWeight: 800,
+            color: currentUser.plan === "premium" ? "#1a2e1a" : "white",
+          }}>
+            {currentUser.name[0]}
+          </div>
+          <div>
+            <p style={{ fontWeight: 800, color: "white", fontSize: "18px" }}>{currentUser.name}</p>
+            <p style={{ color: "rgba(255,255,255,0.7)", fontSize: "13px" }}>{currentUser.email}</p>
+            {currentUser.plan === "premium" && <span className="tag-premium" style={{ marginTop: "4px", display: "inline-block" }}>⭐ Premium</span>}
+          </div>
+        </div>
+
+        <div style={{ padding: "20px" }}>
+          {[
+            { icon: "📋", label: t.myAds, action: () => navigate("dashboard") },
+            { icon: "💎", label: t.packages, action: () => navigate("packages") },
+            { icon: "✅", label: t.verification, action: () => navigate("verification") },
+            ...(currentUser.role === "admin" ? [{ icon: "👑", label: t.adminPanel, action: () => navigate("admin") }] : []),
+            { icon: "🚪", label: t.logout, action: handleLogout, color: "#e74c3c" },
+          ].map((item, i) => (
+            <button
+              key={i}
+              onClick={item.action}
+              style={{
+                width: "100%", padding: "16px",
+                background: "none", border: "none",
+                borderBottom: i < 4 ? "1px solid #f0f4f0" : "none",
+                cursor: "pointer", fontFamily: "inherit",
+                display: "flex", alignItems: "center", gap: "14px",
+                fontSize: "15px", fontWeight: 600,
+                color: item.color || "#1a2e1a",
+                textAlign: isRTL ? "right" : "left",
+                transition: "background 0.2s",
+                borderRadius: i === 0 ? "0" : "0",
+              }}
+              onMouseEnter={e => e.currentTarget.style.background = "#f8fbf8"}
+              onMouseLeave={e => e.currentTarget.style.background = "none"}
+            >
+              <span style={{ fontSize: "22px" }}>{item.icon}</span>
+              {item.label}
+              <span style={{ marginRight: isRTL ? "auto" : "0", marginLeft: isRTL ? "0" : "auto", color: "#ccc" }}>
+                {isRTL ? "←" : "→"}
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================
+// VERIFICATION PAGE
+// ============================================================
+function VerificationPage({ t, isRTL, state, navigate, submitVerification, showToast }) {
+  const { currentUser } = state;
+  const [docs, setDocs] = useState({ idCard: null, businessReg: null, shopPhoto: null });
+
+  if (!currentUser) { navigate("login"); return null; }
+
+  const handleFile = (key, e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => setDocs(d => ({ ...d, [key]: ev.target.result }));
+    reader.readAsDataURL(file);
+  };
+
+  const handleSubmit = () => {
+    if (!docs.idCard) {
+      showToast(isRTL ? "يرجى رفع بطاقة الهوية" : "Veuillez télécharger la carte d'identité", "error");
+      return;
+    }
+    submitVerification(docs);
+  };
+
+  if (currentUser.verified) {
+    return (
+      <div style={{ maxWidth: "500px", margin: "60px auto", padding: "0 16px", textAlign: "center" }}>
+        <div style={{ background: "white", borderRadius: "24px", padding: "48px 32px", boxShadow: "0 4px 20px rgba(0,0,0,0.08)" }}>
+          <div style={{ fontSize: "64px", marginBottom: "20px" }}>✅</div>
+          <h2 style={{ fontSize: "22px", fontWeight: 800, color: "#1a6b3c", marginBottom: "12px" }}>
+            {isRTL ? "تم توثيق حسابك" : "Compte vérifié"}
+          </h2>
+          <span className="verified-badge" style={{ fontSize: "16px", padding: "8px 16px" }}>✓ {t.verified}</span>
+          <button className="btn-outline" onClick={() => navigate("home")} style={{ marginTop: "24px", display: "block", width: "100%" }}>
+            {t.back}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div style={{ maxWidth: "600px", margin: "0 auto", padding: "24px 16px" }}>
+      <button onClick={() => navigate("home")} style={{
+        background: "none", border: "none", cursor: "pointer", color: "#1a6b3c",
+        fontSize: "15px", fontWeight: 700, fontFamily: "inherit", marginBottom: "20px",
+        display: "flex", alignItems: "center", gap: "6px",
+      }}>
+        {isRTL ? "→" : "←"} {t.back}
+      </button>
+
+      <div style={{ background: "white", borderRadius: "24px", padding: "32px", boxShadow: "0 4px 20px rgba(0,0,0,0.08)" }}>
+        <h1 style={{ fontSize: "24px", fontWeight: 800, color: "#1a2e1a", marginBottom: "8px" }}>
+          ✅ {t.verification}
+        </h1>
+        <p style={{ color: "#666", marginBottom: "28px", lineHeight: 1.6 }}>
+          {isRTL
+            ? "قم برفع المستندات التالية للحصول على علامة التوثيق في حسابك"
+            : "Téléchargez les documents suivants pour obtenir le badge de vérification"}
+        </p>
+
+        <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+          {[
+            { key: "idCard", label: t.uploadID, required: true, icon: "🪪" },
+            { key: "businessReg", label: t.uploadBusiness, required: false, icon: "📋" },
+            { key: "shopPhoto", label: t.uploadShop, required: false, icon: "🏪" },
+          ].map(field => (
+            <div key={field.key}>
+              <label style={{ display: "block", fontWeight: 700, marginBottom: "8px", color: "#444" }}>
+                {field.icon} {field.label} {field.required && <span style={{ color: "#e74c3c" }}>*</span>}
+              </label>
+              <label style={{
+                display: "flex", alignItems: "center", gap: "12px", padding: "14px 16px",
+                border: `2px ${docs[field.key] ? "solid #1a6b3c" : "dashed #e0eae0"}`,
+                borderRadius: "12px", cursor: "pointer",
+                background: docs[field.key] ? "#e8f5e9" : "#fafafa",
+                transition: "all 0.2s",
+              }}>
+                {docs[field.key] ? (
+                  <>
+                    <span style={{ fontSize: "24px" }}>✅</span>
+                    <span style={{ color: "#1a6b3c", fontWeight: 700, fontSize: "14px" }}>
+                      {isRTL ? "تم رفع الملف" : "Fichier téléchargé"}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span style={{ fontSize: "24px" }}>📎</span>
+                    <span style={{ color: "#888", fontSize: "14px" }}>
+                      {isRTL ? "انقر لرفع الملف" : "Cliquez pour télécharger"}
+                    </span>
+                  </>
+                )}
+                <input type="file" accept="image/*" onChange={e => handleFile(field.key, e)} style={{ display: "none" }} />
+              </label>
+            </div>
+          ))}
+
+          <button className="btn-primary" onClick={handleSubmit} style={{ padding: "14px", fontSize: "16px", marginTop: "8px" }}>
+            ✅ {t.submitVerification}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================
+// ADMIN PAGE
+// ============================================================
+function AdminPage({ t, isRTL, state, navigate, deleteBanner, addBanner, approveVerification, approveSubscription, deleteAd, showToast }) {
+  const { currentUser } = state;
+  const [tab, setTab] = useState("ads");
+  const [newBanner, setNewBanner] = useState({ title: "", description: "", info: "", whatsapp: "", image: null });
+
+  if (!currentUser || currentUser.role !== "admin") {
+    navigate("home"); return null;
+  }
+
+  const handleBannerImage = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => setNewBanner(b => ({ ...b, image: ev.target.result }));
+    reader.readAsDataURL(file);
+  };
+
+  const tabs = [
+    { key: "ads", label: t.manageAds, icon: "📢" },
+    { key: "users", label: t.manageUsers, icon: "👥" },
+    { key: "banners", label: t.manageBanners, icon: "🖼" },
+    { key: "verif", label: t.approveVerif, icon: "✅", badge: state.verificationRequests.length },
+    { key: "subs", label: t.approveSubs, icon: "💎", badge: state.subscriptionRequests.length },
+    { key: "reports", label: isRTL ? "البلاغات" : "Signalements", icon: "🚨", badge: (state.reports || []).filter(r => r.status === "pending").length },
+  ];
+
+  return (
+    <div style={{ maxWidth: "1100px", margin: "0 auto", padding: "24px 16px" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: "16px", marginBottom: "24px" }}>
+        <button onClick={() => navigate("home")} style={{
+          background: "none", border: "none", cursor: "pointer", color: "#1a6b3c",
+          fontSize: "15px", fontWeight: 700, fontFamily: "inherit",
+          display: "flex", alignItems: "center", gap: "6px",
+        }}>
+          {isRTL ? "→" : "←"} {t.back}
+        </button>
+        <h1 style={{ fontSize: "24px", fontWeight: 800, color: "#1a2e1a" }}>
+          👑 {t.adminPanel}
+        </h1>
+      </div>
+
+      {/* Stats Row */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))", gap: "12px", marginBottom: "24px" }}>
+        {[
+          { label: isRTL ? "الإعلانات" : "Annonces", value: state.ads.length, icon: "📢", color: "#1a6b3c" },
+          { label: isRTL ? "المستخدمون" : "Utilisateurs", value: state.users.length - 1, icon: "👥", color: "#0f4c75" },
+          { label: isRTL ? "البانرات" : "Bannières", value: state.banners.length, icon: "🖼", color: "#6c3483" },
+          { label: isRTL ? "طلبات التوثيق" : "Vérifications", value: state.verificationRequests.length, icon: "✅", color: "#d4af37" },
+        ].map((s, i) => (
+          <div key={i} style={{ background: "white", borderRadius: "14px", padding: "16px", textAlign: "center", boxShadow: "0 2px 10px rgba(0,0,0,0.06)" }}>
+            <div style={{ fontSize: "24px" }}>{s.icon}</div>
+            <div style={{ fontSize: "22px", fontWeight: 800, color: s.color }}>{s.value}</div>
+            <div style={{ fontSize: "11px", color: "#888" }}>{s.label}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Tabs */}
+      <div style={{ display: "flex", gap: "6px", overflowX: "auto", marginBottom: "20px", paddingBottom: "4px" }}>
+        {tabs.map(tb => (
+          <button
+            key={tb.key}
+            onClick={() => setTab(tb.key)}
+            style={{
+              flexShrink: 0, padding: "10px 18px",
+              background: tab === tb.key ? "#1a6b3c" : "white",
+              color: tab === tb.key ? "white" : "#1a2e1a",
+              border: "2px solid " + (tab === tb.key ? "#1a6b3c" : "#e0eae0"),
+              borderRadius: "12px", cursor: "pointer", fontFamily: "inherit",
+              fontSize: "14px", fontWeight: 700, whiteSpace: "nowrap",
+              transition: "all 0.2s", position: "relative",
+            }}
+          >
+            {tb.icon} {tb.label}
+            {tb.badge > 0 && (
+              <span style={{
+                position: "absolute", top: "-8px", right: "-8px",
+                background: "#e74c3c", color: "white",
+                width: "20px", height: "20px", borderRadius: "50%",
+                fontSize: "11px", fontWeight: 800,
+                display: "flex", alignItems: "center", justifyContent: "center",
+              }}>{tb.badge}</span>
+            )}
+          </button>
+        ))}
+      </div>
+
+      {/* Tab Content */}
+      {tab === "ads" && (
+        <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+          {state.ads.length === 0 ? (
+            <div style={{ textAlign: "center", padding: "40px", background: "white", borderRadius: "16px" }}>
+              <p style={{ color: "#666" }}>{t.noAdsYet}</p>
+            </div>
+          ) : state.ads.map(ad => (
+            <div key={ad.id} style={{
+              background: "white", borderRadius: "14px", padding: "16px",
+              display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap",
+              boxShadow: "0 2px 10px rgba(0,0,0,0.06)",
+            }}>
+              <div style={{ width: "56px", height: "56px", borderRadius: "10px", overflow: "hidden", flexShrink: 0, background: "#e8f5e9", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "24px" }}>
+                {ad.images?.[0] ? <img src={ad.images[0]} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : CATEGORY_ICONS[ad.category]}
+              </div>
+              <div style={{ flex: 1, minWidth: "150px" }}>
+                <p style={{ fontWeight: 700, fontSize: "14px" }}>{ad.title}</p>
+                <p style={{ color: "#888", fontSize: "12px" }}>{ad.userName} • {ad.city} • {ad.price} {t.MRU}</p>
+                <div style={{ display: "flex", gap: "6px", marginTop: "4px" }}>
+                  {ad.userPlan === "premium" && <span className="tag-premium">⭐</span>}
+                  {ad.userPlan === "trader" && <span className="tag-trader">✓</span>}
+                </div>
+              </div>
+              <button
+                onClick={() => deleteAd(ad.id)}
+                style={{ background: "#fde8e8", color: "#e74c3c", border: "none", padding: "8px 16px", borderRadius: "10px", cursor: "pointer", fontFamily: "inherit", fontSize: "13px", fontWeight: 700 }}
+              >
+                🗑 {t.delete}
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {tab === "users" && (
+        <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+          {state.users.filter(u => u.role !== "admin").map(user => (
+            <div key={user.id} style={{
+              background: "white", borderRadius: "14px", padding: "16px",
+              display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap",
+              boxShadow: "0 2px 10px rgba(0,0,0,0.06)",
+            }}>
+              <div style={{
+                width: "44px", height: "44px", borderRadius: "50%",
+                background: user.plan === "premium" ? "linear-gradient(135deg, #d4af37, #f0d060)" : "#1a6b3c",
+                display: "flex", alignItems: "center", justifyContent: "center",
+                fontSize: "18px", fontWeight: 800, color: user.plan === "premium" ? "#1a2e1a" : "white",
+                flexShrink: 0,
+              }}>{user.name[0]}</div>
+              <div style={{ flex: 1 }}>
+                <p style={{ fontWeight: 700 }}>{user.name}</p>
+                <p style={{ color: "#888", fontSize: "12px" }}>{user.email} • {user.city}</p>
+                <div style={{ display: "flex", gap: "6px", marginTop: "4px" }}>
+                  {user.plan === "premium" && <span className="tag-premium">⭐ Premium</span>}
+                  {user.plan === "trader" && <span className="tag-trader">✓ Trader</span>}
+                  {user.verified && <span className="verified-badge">✓</span>}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {tab === "banners" && (
+        <div>
+          {/* Add Banner Form */}
+          <div style={{ background: "white", borderRadius: "18px", padding: "24px", marginBottom: "20px", boxShadow: "0 2px 15px rgba(0,0,0,0.07)" }}>
+            <h3 style={{ fontWeight: 800, fontSize: "18px", color: "#1a2e1a", marginBottom: "16px" }}>
+              ➕ {t.addBanner}
+            </h3>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "12px" }}>
+              {[
+                { key: "title", label: t.bannerTitle, placeholder: isRTL ? "عنوان البانر" : "Titre" },
+                { key: "description", label: t.bannerDesc, placeholder: isRTL ? "وصف البانر" : "Description" },
+                { key: "info", label: isRTL ? "معلومات إضافية" : "Info supplémentaire", placeholder: "..." },
+                { key: "whatsapp", label: t.bannerWhatsapp, placeholder: "+222..." },
+              ].map(f => (
+                <div key={f.key}>
+                  <label style={{ display: "block", fontWeight: 700, marginBottom: "6px", fontSize: "13px", color: "#444" }}>{f.label}</label>
+                  <input className="input-field" value={newBanner[f.key]}
+                    onChange={e => setNewBanner(b => ({ ...b, [f.key]: e.target.value }))}
+                    placeholder={f.placeholder} />
+                </div>
+              ))}
+            </div>
+            <div style={{ marginTop: "12px" }}>
+              <label style={{ display: "block", fontWeight: 700, marginBottom: "6px", fontSize: "13px", color: "#444" }}>{t.bannerImage}</label>
+              <label style={{
+                display: "flex", alignItems: "center", gap: "10px", padding: "12px 16px",
+                border: "2px dashed #e0eae0", borderRadius: "12px", cursor: "pointer",
+                background: newBanner.image ? "#e8f5e9" : "white",
+              }}>
+                <span style={{ fontSize: "24px" }}>{newBanner.image ? "✅" : "📸"}</span>
+                <span style={{ color: "#888", fontSize: "14px" }}>
+                  {newBanner.image ? (isRTL ? "تم رفع الصورة" : "Image téléchargée") : (isRTL ? "رفع صورة" : "Télécharger")}
+                </span>
+                <input type="file" accept="image/*" onChange={handleBannerImage} style={{ display: "none" }} />
+              </label>
+            </div>
+            <button
+              className="btn-primary"
+              onClick={() => {
+                if (!newBanner.title) { showToast(isRTL ? "أدخل العنوان" : "Entrez le titre", "error"); return; }
+                addBanner(newBanner);
+                setNewBanner({ title: "", description: "", info: "", whatsapp: "", image: null });
+              }}
+              style={{ marginTop: "16px", padding: "12px 28px" }}
+            >
+              💾 {t.saveBanner}
+            </button>
+          </div>
+
+          {/* Banners List */}
+          {state.banners.map(banner => (
+            <div key={banner.id} style={{
+              background: "white", borderRadius: "14px", padding: "16px",
+              display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap",
+              boxShadow: "0 2px 10px rgba(0,0,0,0.06)", marginBottom: "10px",
+            }}>
+              {banner.image && (
+                <img src={banner.image} alt="" style={{ width: "60px", height: "60px", objectFit: "cover", borderRadius: "10px" }} />
+              )}
+              <div style={{ flex: 1 }}>
+                <p style={{ fontWeight: 700 }}>{banner.title}</p>
+                <p style={{ color: "#888", fontSize: "12px" }}>{banner.description}</p>
+              </div>
+              <button
+                onClick={() => deleteBanner(banner.id)}
+                style={{ background: "#fde8e8", color: "#e74c3c", border: "none", padding: "8px 16px", borderRadius: "10px", cursor: "pointer", fontFamily: "inherit", fontSize: "13px", fontWeight: 700 }}
+              >
+                🗑 {t.delete}
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {tab === "verif" && (
+        <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+          {state.verificationRequests.length === 0 ? (
+            <div style={{ textAlign: "center", padding: "40px", background: "white", borderRadius: "16px" }}>
+              <p style={{ color: "#666" }}>{isRTL ? "لا توجد طلبات توثيق" : "Aucune demande de vérification"}</p>
+            </div>
+          ) : state.verificationRequests.map(req => (
+            <div key={req.id} style={{
+              background: "white", borderRadius: "14px", padding: "16px",
+              display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap",
+              boxShadow: "0 2px 10px rgba(0,0,0,0.06)",
+            }}>
+              <div style={{ flex: 1 }}>
+                <p style={{ fontWeight: 700 }}>{req.userName}</p>
+                <p style={{ color: "#888", fontSize: "12px" }}>
+                  {isRTL ? "بطاقة هوية" : "Carte d'identité"}: {req.idCard ? "✅" : "❌"}
+                  {" | "}{isRTL ? "سجل تجاري" : "Registre"}: {req.businessReg ? "✅" : "—"}
+                </p>
+              </div>
+              <div style={{ display: "flex", gap: "8px" }}>
+                <button
+                  onClick={() => approveVerification(req.userId)}
+                  style={{ background: "#e8f5e9", color: "#1a6b3c", border: "none", padding: "8px 16px", borderRadius: "10px", cursor: "pointer", fontFamily: "inherit", fontSize: "13px", fontWeight: 700 }}
+                >
+                  ✅ {t.approve}
+                </button>
+                <button
+                  onClick={() => updateState({ verificationRequests: getState().verificationRequests.filter(r => r.id !== req.id) })}
+                  style={{ background: "#fde8e8", color: "#e74c3c", border: "none", padding: "8px 16px", borderRadius: "10px", cursor: "pointer", fontFamily: "inherit", fontSize: "13px", fontWeight: 700 }}
+                >
+                  ❌ {t.reject}
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {tab === "subs" && (
+        <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+          {state.subscriptionRequests.length === 0 ? (
+            <div style={{ textAlign: "center", padding: "40px", background: "white", borderRadius: "16px" }}>
+              <p style={{ color: "#666" }}>{isRTL ? "لا توجد طلبات اشتراك" : "Aucune demande d'abonnement"}</p>
+            </div>
+          ) : state.subscriptionRequests.map(req => (
+            <div key={req.id} style={{
+              background: "white", borderRadius: "14px", padding: "16px",
+              display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap",
+              boxShadow: "0 2px 10px rgba(0,0,0,0.06)",
+            }}>
+              <div style={{ flex: 1 }}>
+                <p style={{ fontWeight: 700 }}>{req.userName}</p>
+                <p style={{ color: "#888", fontSize: "12px" }}>
+                  {isRTL ? "الباقة المطلوبة" : "Abonnement demandé"}:{" "}
+                  <strong style={{ color: req.plan === "premium" ? "#d4af37" : "#1a6b3c" }}>
+                    {req.plan === "premium" ? "⭐ Premium" : req.plan === "trader" ? "✓ Trader" : req.plan}
+                  </strong>
+                </p>
+              </div>
+              <div style={{ display: "flex", gap: "8px" }}>
+                <button
+                  onClick={() => approveSubscription(req.id, req.userId, req.plan)}
+                  style={{ background: "#e8f5e9", color: "#1a6b3c", border: "none", padding: "8px 16px", borderRadius: "10px", cursor: "pointer", fontFamily: "inherit", fontSize: "13px", fontWeight: 700 }}
+                >
+                  ✅ {t.approve}
+                </button>
+                <button
+                  onClick={() => updateState({ subscriptionRequests: getState().subscriptionRequests.filter(r => r.id !== req.id) })}
+                  style={{ background: "#fde8e8", color: "#e74c3c", border: "none", padding: "8px 16px", borderRadius: "10px", cursor: "pointer", fontFamily: "inherit", fontSize: "13px", fontWeight: 700 }}
+                >
+                  ❌ {t.reject}
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {tab === "reports" && (
+        <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+          {(state.reports || []).length === 0 ? (
+            <div style={{ textAlign: "center", padding: "40px", background: "white", borderRadius: "16px" }}>
+              <div style={{ fontSize: "48px", marginBottom: "12px" }}>✅</div>
+              <p style={{ color: "#666" }}>{isRTL ? "لا توجد بلاغات" : "Aucun signalement"}</p>
+            </div>
+          ) : (state.reports || []).map(rep => {
+            const reportedAd = state.ads.find(a => a.id === rep.adId);
+            return (
+              <div key={rep.id} style={{
+                background: "white", borderRadius: "14px", padding: "16px",
+                display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap",
+                boxShadow: "0 2px 10px rgba(0,0,0,0.06)",
+                borderRight: rep.status === "pending" ? "4px solid #e74c3c" : "4px solid #1a6b3c",
+              }}>
+                <div style={{ flex: 1 }}>
+                  <p style={{ fontWeight: 700, color: "#1a2e1a" }}>
+                    🚨 {rep.adTitle}
+                  </p>
+                  <p style={{ color: "#888", fontSize: "12px", marginTop: "4px" }}>
+                    {isRTL ? "المُبلَّغ بواسطة" : "Signalé par"}: <strong>{rep.reporterName}</strong>
+                    {" • "}{new Date(rep.createdAt).toLocaleDateString(isRTL ? "ar" : "fr")}
+                  </p>
+                  <span style={{
+                    display: "inline-block", marginTop: "6px", padding: "2px 10px",
+                    borderRadius: "20px", fontSize: "11px", fontWeight: 700,
+                    background: rep.status === "pending" ? "#fde8e8" : "#e8f5e9",
+                    color: rep.status === "pending" ? "#e74c3c" : "#1a6b3c",
+                  }}>
+                    {rep.status === "pending" ? (isRTL ? "قيد المراجعة" : "En attente") : (isRTL ? "تمت المعالجة" : "Traité")}
+                  </span>
+                </div>
+                <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                  {reportedAd && (
+                    <button
+                      onClick={() => deleteAd(rep.adId)}
+                      style={{ background: "#e74c3c", color: "white", border: "none", padding: "8px 14px", borderRadius: "10px", cursor: "pointer", fontFamily: "inherit", fontSize: "13px", fontWeight: 700 }}
+                    >
+                      🗑 {isRTL ? "حذف الإعلان" : "Supprimer"}
+                    </button>
+                  )}
+                  <button
+                    onClick={() => updateState({ reports: getState().reports.map(r => r.id === rep.id ? { ...r, status: "done" } : r) })}
+                    style={{ background: "#e8f5e9", color: "#1a6b3c", border: "none", padding: "8px 14px", borderRadius: "10px", cursor: "pointer", fontFamily: "inherit", fontSize: "13px", fontWeight: 700 }}
+                  >
+                    ✅ {isRTL ? "تجاهل" : "Ignorer"}
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ============================================================
+// FOOTER
+// ============================================================
+function Footer({ t, isRTL }) {
+  return (
+    <footer style={{
+      background: "linear-gradient(135deg, #0a2614, #0f3d22)",
+      color: "rgba(255,255,255,0.7)", padding: "32px 16px 24px",
+      marginTop: "48px",
+    }}>
+      <div style={{ maxWidth: "1200px", margin: "0 auto" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "24px", marginBottom: "28px" }}>
+          <div>
+            <h3 style={{ color: "#d4af37", fontSize: "22px", fontWeight: 900, marginBottom: "6px" }}>
+              {t.siteName}
+            </h3>
+            <p style={{ fontSize: "13px", maxWidth: "200px" }}>{t.slogan}</p>
+          </div>
+          <div style={{ display: "flex", gap: "32px", flexWrap: "wrap" }}>
+            {[
+              { label: isRTL ? "موريتانيا" : "Mauritanie", icon: "🇲🇷" },
+              { label: isRTL ? "نواكشوط" : "Nouakchott", icon: "📍" },
+              { label: "+222", icon: "📞" },
+            ].map((item, i) => (
+              <div key={i} style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "13px" }}>
+                <span>{item.icon}</span>
+                <span>{item.label}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div style={{
+          borderTop: "1px solid rgba(255,255,255,0.1)",
+          paddingTop: "20px",
+          textAlign: "center",
+          fontSize: "12px", color: "rgba(255,255,255,0.4)",
+        }}>
+          © {t.year2026} {t.siteName} — {t.allRights}
+        </div>
+      </div>
+    </footer>
+  );
+}
+
+// Mount the app
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(React.createElement(MarsatkApp));
+  </script>
+</body>
+</html>
